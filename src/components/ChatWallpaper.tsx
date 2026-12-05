@@ -1,5 +1,5 @@
 import React from 'react';
-import { ImageBackground, StyleSheet, ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { useAppearance } from '../context/AppearanceContext';
 import { wallpapers } from '../data/images';
@@ -8,9 +8,10 @@ import { wallpapers } from '../data/images';
 export default function ChatWallpaper({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const { settings } = useAppearance();
   return (
-    <ImageBackground source={wallpapers[settings.theme]} style={[styles.fill, style]} resizeMode="cover">
+    <View style={[styles.fill, style]}>
+      <Image source={wallpapers[settings.theme]} style={StyleSheet.absoluteFill} resizeMode="cover" />
       {children}
-    </ImageBackground>
+    </View>
   );
 }
 

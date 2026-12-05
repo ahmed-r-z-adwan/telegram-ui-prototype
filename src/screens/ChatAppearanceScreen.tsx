@@ -1,6 +1,6 @@
 // Screen 20 — Chat Appearance (theme, accent colour, text size + live preview)
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import ChatWallpaper from '../components/ChatWallpaper';
@@ -18,7 +18,8 @@ for (let s = TEXT_SIZE_MIN; s <= TEXT_SIZE_MAX; s += 2) SIZES.push(s);
 
 export default function ChatAppearanceScreen(_props: ScreenProps<'ChatAppearance'>) {
   const { colors, settings, setTheme, setAccent, setTextSize } = useAppearance();
-  const now = Date.now();
+  // Fixed once so the preview times do not change on every render.
+  const [now] = useState(() => Date.now());
 
   const themeCard = (mode: ThemeMode, label: string) => {
     const p = buildPalette(mode, settings.accent);

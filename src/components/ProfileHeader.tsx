@@ -27,7 +27,7 @@ export default function ProfileHeader({ id, name, status, image, fab }: Props) {
   return (
     <View style={[styles.container, { backgroundColor: colors.header, paddingTop: insets.top }]}>
       <Pressable
-        onPress={() => navigation.goBack()}
+        onPress={() => navigation.canGoBack() && navigation.goBack()}
         style={styles.back}
         accessibilityRole="button"
         accessibilityLabel="Back"

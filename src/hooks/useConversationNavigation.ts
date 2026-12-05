@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback } from 'react';
 
-import { useAppData } from '../context/AppDataContext';
+import { timestamp, useAppData } from '../context/AppDataContext';
 import type { Conversation } from '../models/types';
 import type { RootStackParamList } from '../navigation/types';
 import { privateChatId } from '../utils/selectors';
@@ -36,7 +36,7 @@ export function useConversationNavigation() {
 
   const openContactChat = useCallback(
     (contactId: string) => {
-      dispatch({ type: 'ENSURE_PRIVATE_CHAT', contactId, date: Date.now() });
+      dispatch({ type: 'ENSURE_PRIVATE_CHAT', contactId, date: timestamp() });
       navigation.navigate('PrivateChat', { conversationId: privateChatId(contactId) });
     },
     [dispatch, navigation],

@@ -6,7 +6,7 @@ import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import ContactListItem from '../components/ContactListItem';
 import FloatingActionButton from '../components/FloatingActionButton';
 import ScreenHeader from '../components/ScreenHeader';
-import { makeId, useAppData } from '../context/AppDataContext';
+import { makeId, timestamp, useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
 import type { Contact } from '../models/types';
 import type { ScreenProps } from '../navigation/types';
@@ -28,7 +28,7 @@ export default function GroupDetailsScreen({ navigation, route }: ScreenProps<'G
     setError(problem);
     if (problem) return;
     const id = makeId('g');
-    dispatch({ type: 'CREATE_GROUP', id, title: name, memberIds, date: Date.now() });
+    dispatch({ type: 'CREATE_GROUP', id, title: name, memberIds, date: timestamp() });
     // Chat List underneath, new group on top (Back returns to the list).
     navigation.reset({ index: 1, routes: [{ name: 'ChatList' }, { name: 'GroupChat', params: { conversationId: id } }] });
   };

@@ -8,7 +8,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useMemo } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
-import { makeId, useAppData } from '../context/AppDataContext';
+import { makeId, timestamp, useAppData } from '../context/AppDataContext';
 import { getImage } from '../data/images';
 import type { Message } from '../models/types';
 import type { RootStackParamList } from '../navigation/types';
@@ -68,7 +68,7 @@ export default function ChatView({ conversationId, isGroup }: Props) {
 
   const send = (text: string) => {
     const id = makeId('m');
-    dispatch({ type: 'SEND_MESSAGE', conversationId, id, text, date: Date.now() });
+    dispatch({ type: 'SEND_MESSAGE', conversationId, id, text, date: timestamp() });
     // Simulate the recipient reading the message shortly afterwards.
     setTimeout(() => dispatch({ type: 'MARK_MESSAGE_READ', id }), 1500);
   };
@@ -109,8 +109,13 @@ export default function ChatView({ conversationId, isGroup }: Props) {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ChatWallpaper>
+        {items.length === 0 ? (
+          <View style={styles.emptyWrap} pointerEvents="none">
+            <DateSeparator label="No messages here yet. Say hello! 👋" />
+          </View>
+        ) : null}
         <FlatList
           data={items}
           inverted
@@ -129,6 +134,7 @@ export default function ChatView({ conversationId, isGroup }: Props) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   listContent: { paddingVertical: 8 },
+  emptyWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center' },
   groupRow: { flexDirection: 'row', alignItems: 'flex-end' },
   avatarColumn: { width: 44, paddingLeft: 8, paddingBottom: 2 },
 });

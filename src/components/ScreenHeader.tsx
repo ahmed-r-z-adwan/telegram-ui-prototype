@@ -52,7 +52,7 @@ export default function ScreenHeader({
   const { colors } = useAppearance();
 
   const left: HeaderAction | undefined =
-    leftAction ?? (showBack ? { icon: 'arrow-back', label: 'Back', onPress: () => navigation.goBack() } : undefined);
+    leftAction ?? (showBack ? { icon: 'arrow-back', label: 'Back', onPress: () => navigation.canGoBack() && navigation.goBack() } : undefined);
 
   return (
     <View

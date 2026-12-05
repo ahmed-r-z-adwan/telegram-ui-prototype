@@ -59,7 +59,7 @@ export default function ConversationListItem({ conversation, title, avatar, last
         </View>
         <View style={styles.bottomLine}>
           <Text style={[styles.preview, { color: colors.textSecondary }]} numberOfLines={1}>
-            {last?.author ? <Text style={{ color: colors.mode === 'dark' ? colors.text : '#3E6D9C' }}>{`${last.author}: `}</Text> : null}
+            {last?.author ? <Text style={{ color: colors.mode === 'dark' ? colors.text : colors.primary }}>{`${last.author}: `}</Text> : null}
             {last?.hasPhoto ? <Text>🖼 </Text> : null}
             {preview}
           </Text>

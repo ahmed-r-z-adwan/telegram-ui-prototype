@@ -3,7 +3,7 @@
  * Every item performs a real action (no dead buttons).
  */
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,7 +30,7 @@ export default function SideMenu({ visible, onClose, items }: Props) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const menuWidth = Math.min(width * 0.82, 320);
-  const slide = useRef(new Animated.Value(-menuWidth)).current;
+  const [slide] = useState(() => new Animated.Value(-menuWidth));
 
   useEffect(() => {
     if (visible) {

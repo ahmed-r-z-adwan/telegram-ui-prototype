@@ -53,6 +53,11 @@ export function useAppData(): AppDataContextValue {
   return ctx;
 }
 
+/** Current time in ms. Used inside event handlers (never during render). */
+export function timestamp(): number {
+  return Date.now();
+}
+
 /** Simple unique ID generator for new messages, groups and channels. */
 export function makeId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;

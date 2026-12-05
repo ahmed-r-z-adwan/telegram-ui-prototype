@@ -9,7 +9,7 @@ import DateSeparator from '../components/DateSeparator';
 import EmptyState from '../components/EmptyState';
 import MessageComposer from '../components/MessageComposer';
 import ScreenHeader from '../components/ScreenHeader';
-import { makeId, useAppData } from '../context/AppDataContext';
+import { makeId, timestamp, useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
 import { getImage } from '../data/images';
 import type { ChannelPost as Post } from '../models/types';
@@ -52,7 +52,7 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
   }
 
   const publish = (text: string) =>
-    dispatch({ type: 'ADD_POST', channelId: channel.id, id: makeId('p'), text, date: Date.now() });
+    dispatch({ type: 'ADD_POST', channelId: channel.id, id: makeId('p'), text, date: timestamp() });
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
@@ -62,7 +62,7 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
         avatar={{ image: channel.avatar, id: channel.id }}
         onTitlePress={() => navigation.navigate('ChannelInfo', { conversationId: channel.id })}
       />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ChatWallpaper>
           <FlatList
             data={items}

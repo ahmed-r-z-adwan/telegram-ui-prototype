@@ -6,7 +6,7 @@ import EmptyState from '../components/EmptyState';
 import ProfileHeader from '../components/ProfileHeader';
 import ScreenHeader from '../components/ScreenHeader';
 import SettingsRow, { SettingsSection } from '../components/SettingsRow';
-import { useAppData } from '../context/AppDataContext';
+import { timestamp, useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
 import { useConversationNavigation } from '../hooks/useConversationNavigation';
 import type { ScreenProps } from '../navigation/types';
@@ -35,7 +35,7 @@ export default function ContactProfileScreen({ navigation, route }: ScreenProps<
   const linkCount = data.links.filter((l) => l.conversationId === chatId).length;
 
   const openChat = () => {
-    dispatch({ type: 'ENSURE_PRIVATE_CHAT', contactId: contact.id, date: Date.now() });
+    dispatch({ type: 'ENSURE_PRIVATE_CHAT', contactId: contact.id, date: timestamp() });
     returnTo('PrivateChat', chatId);
   };
 
@@ -61,7 +61,7 @@ export default function ContactProfileScreen({ navigation, route }: ScreenProps<
             subtitle={chat?.muted ? 'Off' : 'On'}
             switchValue={!(chat?.muted ?? false)}
             onSwitchChange={() => {
-              dispatch({ type: 'ENSURE_PRIVATE_CHAT', contactId: contact.id, date: Date.now() });
+              dispatch({ type: 'ENSURE_PRIVATE_CHAT', contactId: contact.id, date: timestamp() });
               dispatch({ type: 'TOGGLE_MUTE', conversationId: chatId });
             }}
           />

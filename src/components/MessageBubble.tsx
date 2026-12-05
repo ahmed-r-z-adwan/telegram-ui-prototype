@@ -57,6 +57,7 @@ export default function MessageBubble({
           styles.bubble,
           { backgroundColor: bubbleColor },
           image ? styles.bubbleWithImage : null,
+          image && !text ? styles.noBottomPadding : null,
           // The tail corner is the bottom corner nearest to the sender.
           showTail && (isOutgoing ? styles.tailOut : styles.tailIn),
         ]}
@@ -76,12 +77,12 @@ export default function MessageBubble({
         ) : null}
 
         {/* Text + time/ticks footer */}
-        <View style={[styles.content, image ? styles.padded : null]}>
+        <View style={[styles.content, image && text ? styles.padded : null]}>
           {text ? (
             <Text style={[styles.text, { color: textColor, fontSize: settings.textSize, lineHeight: settings.textSize * 1.3 }]}>
               {text}
               {/* invisible spacer so the time never overlaps the last line */}
-              <Text style={styles.spacer}>{isOutgoing ? '             ' : '         '}</Text>
+              <Text style={styles.spacer}>{' '.repeat(isOutgoing ? 19 : 13)}</Text>
             </Text>
           ) : null}
           <View style={[styles.meta, image ? (text ? styles.metaPadded : styles.metaOnImage) : null]}>
@@ -120,6 +121,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
   },
   bubbleWithImage: { paddingHorizontal: 0, paddingTop: 0, overflow: 'hidden', width: 260 },
+  noBottomPadding: { paddingBottom: 0 },
   tailOut: { borderBottomRightRadius: 4 },
   tailIn: { borderBottomLeftRadius: 4 },
   sender: { fontWeight: '600', fontSize: 14, marginBottom: 2 },

@@ -18,7 +18,7 @@ export default function VerificationScreen({ navigation, route }: ScreenProps<'V
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const shake = useRef(new Animated.Value(0)).current;
+  const [shake] = useState(() => new Animated.Value(0));
 
   const runShake = () => {
     Animated.sequence(
@@ -48,10 +48,10 @@ export default function VerificationScreen({ navigation, route }: ScreenProps<'V
       <View style={styles.content}>
         <Text style={[styles.title, { color: colors.text }]}>Enter code</Text>
         <Text style={[styles.text, { color: colors.textSecondary }]}>
-          We've sent an SMS with an activation code to your phone{' '}
+          Enter the activation code for{' '}
           <Text style={[styles.bold, { color: colors.text }]}>{phone}</Text>.
         </Text>
-        <Text style={[styles.demo, { color: colors.textSecondary }]}>Demo prototype: no SMS is sent. Use code 12345.</Text>
+        <Text style={[styles.demo, { color: colors.textSecondary }]}>Demo prototype: no SMS is sent. The code is 12345.</Text>
 
         <Pressable onPress={() => inputRef.current?.focus()} accessibilityLabel="Code entry">
           <Animated.View style={[styles.boxes, { transform: [{ translateX: shake }] }]}>

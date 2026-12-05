@@ -25,7 +25,7 @@ export default function ChannelPost({ post, channelTitle, image, onImagePress, o
       <View style={[styles.bubble, { backgroundColor: colors.inBubble }]}>
         <Text style={[styles.channel, { color: colors.primary }, image ? styles.pad : null]}>{channelTitle}</Text>
         {image ? (
-          <Pressable onPress={onImagePress} accessibilityRole="imagebutton" accessibilityLabel="Open photo">
+          <Pressable onPress={onImagePress} style={styles.imageWrap} accessibilityRole="imagebutton" accessibilityLabel="Open photo">
             <Image source={image} style={styles.image} resizeMode="cover" />
           </Pressable>
         ) : null}
@@ -75,7 +75,8 @@ const styles = StyleSheet.create({
   },
   channel: { fontWeight: '600', fontSize: 14, paddingTop: 7, paddingHorizontal: 10, paddingBottom: 4 },
   pad: { paddingHorizontal: 10, paddingBottom: 6 },
-  image: { width: '100%', aspectRatio: 4 / 3 },
+  imageWrap: { width: '100%' },
+  image: { width: '100%', height: undefined, aspectRatio: 4 / 3 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginTop: 4, gap: 4 },
   meta: { fontSize: 12, marginLeft: 2 },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, gap: 6 },

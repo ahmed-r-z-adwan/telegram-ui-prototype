@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import PrimaryButton from '../components/PrimaryButton';
 import ScreenHeader from '../components/ScreenHeader';
-import { makeId, useAppData } from '../context/AppDataContext';
+import { makeId, timestamp, useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
 import type { ScreenProps } from '../navigation/types';
 import { MAX_TITLE_LENGTH, slugify, validateTitle } from '../utils/validation';
@@ -30,7 +30,7 @@ export default function NewChannelScreen({ navigation }: ScreenProps<'NewChannel
       title,
       description,
       username: slugify(title),
-      date: Date.now(),
+      date: timestamp(),
     });
     navigation.reset({ index: 1, routes: [{ name: 'ChatList' }, { name: 'ChannelFeed', params: { conversationId: id } }] });
   };

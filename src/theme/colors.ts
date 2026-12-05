@@ -113,8 +113,9 @@ export function buildPalette(mode: ThemeMode, accentKey: AccentKey): Palette {
     inBubbleText: '#000000',
     outBubbleText: '#000000',
     inTime: '#A1AAB3',
-    outTime: '#6CAE6A',
-    checks: '#5DB050',
+    // Telegram's classic green ticks suit the blue/green accents; others reuse the accent.
+    outTime: accent.key === 'blue' || accent.key === 'green' ? '#6CAE6A' : accent.primary,
+    checks: accent.key === 'blue' || accent.key === 'green' ? '#5DB050' : accent.primary,
     serviceBubble: 'rgba(0,0,0,0.22)',
     serviceText: '#FFFFFF',
     inputBackground: '#FFFFFF',

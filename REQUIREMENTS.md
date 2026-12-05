@@ -44,7 +44,7 @@ No `ASSIGNMENT.md` was in the project folder, so the master prompt ([docs/ai-evi
 | E | New Message → Select Members → Details → Group Chat → Group Info | E |
 | F | Existing Group → Group Info → Shared Media | E (CS301 Study Group) |
 | G | Existing Channel → Channel Info | E |
-| H | New Channel → Feed → Info | E (opened from the side menu; New Message → New Channel uses the same route) |
+| H | New Channel → Feed → Info | E (from the side menu, and from New Message → New Channel in the final audit) |
 | I | Settings → Chat Appearance | E |
 
 ## Cross-cutting requirements

@@ -10,7 +10,7 @@ import { useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
 import { useConversationNavigation } from '../hooks/useConversationNavigation';
 import type { ScreenProps } from '../navigation/types';
-import { conversationAvatar, conversationTitle, lastActivity, sortedConversations } from '../utils/selectors';
+import { conversationAvatar, conversationTitle, findContact, lastActivity, sortedConversations } from '../utils/selectors';
 
 export default function ChatListScreen({ navigation }: ScreenProps<'ChatList'>) {
   const { data } = useAppData();
@@ -36,6 +36,7 @@ export default function ChatListScreen({ navigation }: ScreenProps<'ChatList'>) 
             title={conversationTitle(data, item)}
             avatar={conversationAvatar(data, item)}
             last={lastActivity(data, item)}
+            online={item.kind === 'private' && !!findContact(data, item.contactId)?.isOnline}
             onPress={() => openConversation(item.id)}
           />
         )}

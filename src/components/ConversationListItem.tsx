@@ -17,10 +17,12 @@ interface Props {
   title: string;
   avatar?: string;
   last?: LastActivity;
+  /** Private chats only: show the green online dot on the avatar. */
+  online?: boolean;
   onPress: () => void;
 }
 
-export default function ConversationListItem({ conversation, title, avatar, last, onPress }: Props) {
+export default function ConversationListItem({ conversation, title, avatar, last, online, onPress }: Props) {
   const { colors } = useAppearance();
   const { pinned, muted, unreadCount, kind } = conversation;
 
@@ -36,7 +38,7 @@ export default function ConversationListItem({ conversation, title, avatar, last
       accessibilityLabel={`${title}${unreadCount ? `, ${unreadCount} unread` : ''}`}
     >
       <View style={styles.avatar}>
-        <Avatar image={avatar} id={conversation.id} name={title} size={54} />
+        <Avatar image={avatar} id={conversation.id} name={title} size={54} online={online} ringColor={colors.background} />
       </View>
       <View style={[styles.body, { borderBottomColor: colors.separator }]}>
         <View style={styles.topLine}>
@@ -51,7 +53,7 @@ export default function ConversationListItem({ conversation, title, avatar, last
             <Ionicons
               name={last.status === 'read' ? 'checkmark-done' : 'checkmark'}
               size={17}
-              color={colors.mode === 'dark' ? colors.checks : colors.checks}
+              color={colors.checks}
               style={styles.tick}
             />
           ) : null}

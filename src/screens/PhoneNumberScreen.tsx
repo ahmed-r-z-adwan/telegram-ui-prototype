@@ -69,7 +69,7 @@ export default function PhoneNumberScreen({ navigation }: ScreenProps<'PhoneNumb
           </View>
           {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
           <Text style={[styles.sample, { color: colors.textSecondary }]}>
-            Demo: choose United States and enter 2025550123.
+            Demo: any valid number works, e.g. United States 2025550123.
           </Text>
         </View>
         <FloatingActionButton icon="arrow-forward" label="Continue" onPress={submit} />

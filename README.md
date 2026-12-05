@@ -123,7 +123,7 @@ src/
 assets/                 avatars/, media/, icons/, wallpapers, app icons
 scripts/generate_assets.py   draws all images
 tests/logic.test.mjs    unit tests
-docs/                   AI_USAGE.md, DEMO_GUIDE.md, ai-evidence/, screenshots/
+docs/                   AI_USAGE.md, DEMO_GUIDE.md, FINAL_AUDIT.md, ai-evidence/, screenshots/
 ```
 
 ## Quality checks
@@ -144,7 +144,7 @@ npm run lint
 npx expo-doctor
 ```
 
-On 2026-12-05 all four passed: 15/15 tests, no TypeScript errors, no ESLint errors, and 20/20 Expo Doctor checks.
+On 2026-12-05 all four passed: 15/15 tests, no TypeScript errors, no ESLint errors, and 20/20 Expo Doctor checks. The independent audit, with PASS / FAIL / UNVERIFIED for every requirement, is in [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md).
 
 ## Assets
 

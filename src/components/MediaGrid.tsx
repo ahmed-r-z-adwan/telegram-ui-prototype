@@ -22,7 +22,6 @@ export default function MediaGrid({ items, onSelect, ListEmptyComponent }: Props
       data={items}
       keyExtractor={(m) => m.id}
       numColumns={COLUMNS}
-      columnWrapperStyle={styles.row}
       contentContainerStyle={items.length === 0 ? styles.emptyContainer : undefined}
       ListEmptyComponent={ListEmptyComponent}
       renderItem={({ item, index }) => (
@@ -40,6 +39,5 @@ export default function MediaGrid({ items, onSelect, ListEmptyComponent }: Props
 }
 
 const styles = StyleSheet.create({
-  row: {},
   emptyContainer: { flexGrow: 1 },
 });

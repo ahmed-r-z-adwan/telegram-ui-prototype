@@ -93,7 +93,7 @@ export default function ScreenHeader({
             </View>
           ) : null}
           <View style={styles.titles}>
-            <Text style={[styles.title, { color: colors.headerText }]} numberOfLines={1}>
+            <Text style={[styles.title, subtitle ? styles.titleWithSubtitle : null, { color: colors.headerText }]} numberOfLines={1}>
               {title}
             </Text>
             {subtitle ? (
@@ -132,6 +132,7 @@ const styles = StyleSheet.create({
   titleArea: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 8, height: 56 },
   avatar: { marginRight: 12 },
   titles: { flex: 1 },
-  title: { fontSize: 19, fontWeight: '600' },
+  title: { fontSize: 20, fontWeight: '500' },
+  titleWithSubtitle: { fontSize: 18 },
   subtitle: { fontSize: 14, marginTop: 1 },
 });

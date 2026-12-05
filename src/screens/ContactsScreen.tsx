@@ -56,5 +56,5 @@ export default function ContactsScreen(_props: ScreenProps<'Contacts'>) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  letter: { fontSize: 15, fontWeight: '600', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 2 },
+  letter: { fontSize: 15, fontWeight: '500', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 2 },
 });

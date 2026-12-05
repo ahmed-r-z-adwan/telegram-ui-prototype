@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   flexGrow: { flexGrow: 1 },
   tabs: { flexDirection: 'row', height: 46 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  tabText: { fontSize: 15, fontWeight: '600', marginBottom: 12 },
+  tabText: { fontSize: 15, fontWeight: '500', marginBottom: 12 },
   indicator: { height: 3, width: '70%', borderTopLeftRadius: 3, borderTopRightRadius: 3 },
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
   fileIcon: { width: 48, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },

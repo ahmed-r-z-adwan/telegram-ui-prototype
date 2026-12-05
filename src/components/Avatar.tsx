@@ -19,7 +19,7 @@ interface AvatarProps {
   onlineColor?: string;
 }
 
-export default function Avatar({ image, name, id, size = 54, online, ringColor = '#FFFFFF', onlineColor = '#4ECC5E' }: AvatarProps) {
+export default function Avatar({ image, name, id, size = 54, online, ringColor = '#FFFFFF', onlineColor = '#4BCB1C' }: AvatarProps) {
   const source = getImage(image);
   const radius = size / 2;
   return (
@@ -45,6 +45,6 @@ export default function Avatar({ image, name, id, size = 54, online, ringColor =
 
 const styles = StyleSheet.create({
   placeholder: { alignItems: 'center', justifyContent: 'center' },
-  initials: { color: '#FFFFFF', fontWeight: '600' },
+  initials: { color: '#FFFFFF', fontWeight: '500' },
   dot: { position: 'absolute', right: 0, bottom: 0, borderWidth: 2 },
 });

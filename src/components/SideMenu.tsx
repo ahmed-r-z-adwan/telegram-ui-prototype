@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1 },
   header: { paddingHorizontal: 20, paddingBottom: 14 },
   headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  name: { fontSize: 16, fontWeight: '600', marginTop: 16 },
+  name: { fontSize: 16, fontWeight: '500', marginTop: 16 },
   phone: { fontSize: 14, marginTop: 2 },
   item: { flexDirection: 'row', alignItems: 'center', height: 50, paddingHorizontal: 20 },
   itemIcon: { marginRight: 28 },

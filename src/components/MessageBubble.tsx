@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   bubble: {
     maxWidth: '82%',
     minWidth: 76,
-    borderRadius: 16,
+    borderRadius: 17, // Telegram default "message corners" (SharedConfig.bubbleRadius)
     paddingHorizontal: 10,
     paddingTop: 6,
     paddingBottom: 6,
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   noBottomPadding: { paddingBottom: 0 },
   tailOut: { borderBottomRightRadius: 4 },
   tailIn: { borderBottomLeftRadius: 4 },
-  sender: { fontWeight: '600', fontSize: 14, marginBottom: 2 },
+  sender: { fontWeight: '500', fontSize: 14, marginBottom: 2 },
   padded: { paddingHorizontal: 10, paddingTop: 4, paddingBottom: 6 },
   metaPadded: { right: 10, bottom: 4 },
   image: { width: 260, height: 195 },

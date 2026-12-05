@@ -12,7 +12,7 @@ import { makeId, timestamp, useAppData } from '../context/AppDataContext';
 import { getImage } from '../data/images';
 import type { Message } from '../models/types';
 import type { RootStackParamList } from '../navigation/types';
-import { colorForId } from '../theme/colors';
+import { nameColorForId } from '../theme/colors';
 import { formatDayLabel, isSameDay } from '../utils/format';
 import { findContact, fullName, messagesFor } from '../utils/selectors';
 import Avatar from './Avatar';
@@ -89,7 +89,7 @@ export default function ChatView({ conversationId, isGroup }: Props) {
         isOutgoing={isOutgoing}
         status={isOutgoing ? m.status : undefined}
         senderName={item.showSender && sender ? fullName(sender) : undefined}
-        senderColor={sender ? colorForId(sender.id) : undefined}
+        senderColor={sender ? nameColorForId(sender.id) : undefined}
         image={media ? getImage(media.image) : undefined}
         onImagePress={media ? () => navigation.navigate('MediaViewer', { conversationId, mediaId: media.id }) : undefined}
         showTail={item.showTail}

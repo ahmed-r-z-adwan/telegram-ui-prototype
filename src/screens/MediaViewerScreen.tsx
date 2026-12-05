@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   top: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.45)', paddingRight: 16 },
   iconButton: { width: 48, height: 52, alignItems: 'center', justifyContent: 'center' },
-  sender: { color: '#FFFFFF', fontSize: 17, fontWeight: '600' },
+  sender: { color: '#FFFFFF', fontSize: 17, fontWeight: '500' },
   date: { color: '#C8C8C8', fontSize: 13, marginTop: 1 },
   counter: { color: '#FFFFFF', fontSize: 14 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 16, paddingTop: 10 },

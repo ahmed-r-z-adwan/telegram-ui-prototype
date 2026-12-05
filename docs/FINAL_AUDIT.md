@@ -1,124 +1,113 @@
 # Final Audit
 
-Independent QA audit of the Telegram UI Prototype, done on 2026-12-05 by the AI (Claude Opus 5.5 in Claude Code). Existing checklists were not trusted. Each item was re-checked in the source code, by the automated checks, or on the emulator during this audit.
+Independent QA and visual audit of the Telegram UI Prototype, done on 2026-12-05 by the AI (Claude Opus 5.5 in Claude Code). The authoritative requirements are the instructor's assignment in [`ASSIGNMENT.md`](../ASSIGNMENT.md) (course MOBC4307-647, due 31 December 2026). Earlier checklists were not trusted. Each item was re-checked in the source code, by automated checks, or on the emulator.
 
 ## Status key
 
-- **PASS**: verified during this audit, by running it on the emulator or by an automated check.
+- **PASS**: verified, by running it on the emulator or by an automated check.
 - **FAIL**: missing or broken.
 - **UNVERIFIED**: cannot be confirmed in this environment. The reason and the steps to check it are given.
 
-"Emulator" means Android emulator Pixel 8 Pro (Android 16 image) running the app in Expo Go (SDK 58), driven with `adb` and read back through the Android UI tree (`uiautomator dump`) and screenshots.
+"Emulator" means the Android emulator Pixel 8 Pro (Android 16 image) running the app in Expo Go (SDK 58), driven with `adb` and read back through the Android UI tree and screenshots.
 
-## 1. Sources and their limits
+## 1. Visual baseline
 
-| Source | Status | Effect on this audit |
-|---|---|---|
-| `ASSIGNMENT.md` | **Not in the project folder** | The master prompt (`docs/ai-evidence/master-prompt.md`) was used as the requirement source. Conformity with the instructor's original text is **UNVERIFIED**. |
-| Telegram Android reference screenshots | **No reference directory exists** | No side-by-side visual comparison was possible. Visual fidelity against references is **UNVERIFIED** (see section 7). |
-| Emulator | Available | Runtime checks below were executed. |
-| Physical Android phone, iOS | Not available | **UNVERIFIED**. |
+The assignment says: *"Choose Telegram for Android or iOS as your visual reference and follow that version consistently."*
 
-## 2. Automated checks (re-run after the fixes in section 6)
+Chosen: **Telegram for Android 12.2.0**, default "Blue" day theme and "Dark Blue" night theme. Colours, sizes, the default wallpaper colours and the accent options were read from that version's official open-source code. The sources, the reason for this version and every value used are in [`docs/VISUAL_REFERENCE.md`](VISUAL_REFERENCE.md).
+
+No Telegram screenshots were available or downloaded. The visual comparison is therefore against source values, not picture against picture.
+
+## 2. Automated checks (after all changes)
 
 | Check | Command | Result |
 |---|---|---|
 | Type check | `npx tsc --noEmit` | **PASS**, 0 errors |
 | Lint | `npx expo lint` | **PASS**, 0 errors, 0 warnings |
-| Unit tests | `npm test` | **PASS**, 15/15 |
-| Expo Doctor | `npx expo-doctor` | **PASS**, 20/20 checks (run at the start of the audit; the fixes changed no dependency or config) |
+| Unit tests | `npm test` | **PASS**, 16/16 (one new test for phone grouping) |
+| Expo Doctor | `npx expo-doctor` | **PASS**, 20/20 (re-run after the visual changes) |
 
-## 3. Targeted checks of subtle failures
+## 3. Required screens (assignment section "Required Screens")
 
-| Risk | Where it was checked | Result |
-|---|---|---|
-| Phone number not passed to verification | Emulator: chose United Kingdom, typed `7700900123`, and the Verification header and text showed `+44 7700900123`. Code: `PhoneNumberScreen.tsx` passes `formatFullPhone(country.dialCode, number)` | **PASS** |
-| Country dialing code not updating | Emulator: United States `+1` → United Kingdom: the code changed to `+44` and the placeholder changed to `7700 900123` | **PASS** |
-| Phone shown in Settings | Emulator: after signing in with the UK number, Settings showed `+44 7700900123` | **PASS** |
-| Search uses static data | `SearchScreen.tsx` calls `search(data, query)` on live context state. Unit test "search finds new messages" passes. Earlier emulator run found the "lib" post in Campus News | **PASS** |
-| Contact opens the wrong conversation | `ContactsScreen` and `NewMessageScreen` call `openContactChat(item.id)`, which creates or opens `chat-<contactId>`. Unit test "ensure private chat" passes | **PASS** |
-| Messages disappear after navigation | Messages live in the reducer and are saved to AsyncStorage. Unit test plus earlier emulator run: send, go back, reopen, restart app | **PASS** |
-| Group member counts wrong | `GroupInfoScreen` and `GroupChatScreen` show `memberIds.length + 1`. The seed's `memberIds` never contain `me` (checked in `seed.ts`), so the user is counted once | **PASS** |
-| New groups missing from the chat list | Unit test "create group" checks `sortedConversations`. Earlier emulator run showed the new group in the list | **PASS** |
-| Channel description not preserved | Emulator: New Message → New Channel, name "Audit Channel", description "Description kept check" → Channel Info showed the same description | **PASS** |
-| Shared Media opens the wrong image | Emulator: CS301 Shared Media → tapped the 2nd tile → the viewer showed that photo's caption ("Navigation diagram from today's lab"), "1 of 2". The viewer looks the photo up by ID, not by position | **PASS** |
-| Reaction buttons not updating | Unit test "toggle reaction" passes. Earlier emulator run: 👍 added and removed | **PASS** |
-| Appearance preview not updating immediately | The preview reads the same context the controls write to. Earlier emulator run: Night, Violet, 20 pt changed the preview at once | **PASS** |
-| Missing pinned, muted or unread indicators | Emulator chat list screenshot (`docs/screenshots/04d-chat-list-online-dots.png`): pin icons, grey muted badge (Mobile Dev Team 5), green unread badge (Omar 1), mute icons | **PASS** |
-| Channel MUTE bar | Emulator: Campus News → MUTE → UNMUTE → MUTE | **PASS** |
-| Buttons that look functional but do nothing | Code search for empty handlers found none. Rows without an action (files, links, info rows) show no chevron or ripple. Header actions exist only where they work | **PASS** |
-| Android Back with the side menu open | Emulator: opened the menu, pressed Back: the menu closed and the app stayed open | **PASS** |
-| Submission documentation | README, REQUIREMENTS, DEMO_GUIDE, AI_USAGE exist. The video does not | See section 5 |
-| AI usage evidence | `AI_USAGE.md` uses only real material: verbatim master prompt, the unchanged first `MessageBubble` output, a real diff. It states that the student has made no changes | **PASS** (authenticity). A stand-alone prompt/output pair is **UNVERIFIED** (section 5) |
-
-## 4. Screens
-
-| # | Screen | File | Status | Evidence |
+| # | Screen | Assignment requirement | Status | Evidence |
 |---|---|---|---|---|
-| 01 | Welcome | `src/screens/WelcomeScreen.tsx` | PASS | Emulator, this audit (Start Messaging → Phone Number) |
-| 02 | Phone Number | `PhoneNumberScreen.tsx` | PASS | Emulator, this audit (country change, submit). Empty and too-short errors on the emulator earlier. "Too long" is unit-tested only, because the field's `maxLength` stops extra digits |
-| 03 | Verification Code | `VerificationScreen.tsx` | PASS | Emulator, this audit (`12345` signs in). Wrong code and shake on the emulator earlier |
-| 04 | Chat List | `ChatListScreen.tsx` | PASS | Emulator, this audit (screenshot 04d) |
-| 05 | Global Search | `SearchScreen.tsx` | PASS | Emulator earlier, unit test, code review this audit |
-| 06 | Contacts | `ContactsScreen.tsx` | PASS | Emulator earlier, code review this audit |
-| 07 | New Message | `NewMessageScreen.tsx` | PASS | Emulator, this audit (FAB → New Message → New Channel) |
-| 08 | Private Chat | `PrivateChatScreen.tsx`, `ChatView.tsx` | PASS | Emulator earlier, unit tests |
-| 09 | Contact Profile | `ContactProfileScreen.tsx` | PASS | Emulator earlier |
-| 10 | Shared Media | `SharedMediaScreen.tsx` | PASS | Emulator, this audit (group) and earlier (private) |
-| 11 | Media Viewer | `MediaViewerScreen.tsx` | PASS | Emulator, this audit (correct photo, "1 of 2") |
-| 12 | Group Chat | `GroupChatScreen.tsx` | PASS | Emulator earlier |
-| 13 | Group Information | `GroupInfoScreen.tsx` | PASS | Emulator earlier, member-count logic re-checked |
-| 14 | Select Members | `SelectMembersScreen.tsx` | PASS | Emulator earlier |
-| 15 | Group Details | `GroupDetailsScreen.tsx` | PASS | Emulator earlier, unit test |
-| 16 | Channel Feed | `ChannelFeedScreen.tsx` | PASS | Emulator, this audit (new channel feed, MUTE bar) |
-| 17 | Channel Information | `ChannelInfoScreen.tsx` | PASS | Emulator, this audit (description, link, subscribers) |
-| 18 | New Channel | `NewChannelScreen.tsx` | PASS | Emulator, this audit |
-| 19 | Settings | `SettingsScreen.tsx` | PASS | Emulator, this audit (phone, Log Out dialog and sign-out) |
-| 20 | Chat Appearance | `ChatAppearanceScreen.tsx` | PASS | Emulator earlier |
+| 1 | Welcome | Logo, short introduction, Start Messaging opens Phone Number | PASS | Emulator, after Reset Demo Data |
+| 2 | Phone Number | Country selector, dialing code, number field, Continue; code updates with the country; sample number continues | PASS | Emulator: US `+1` → UK `+44`; US and UK numbers continued. "Continue" is Telegram Android's round arrow button, labelled "Continue" for accessibility |
+| 3 | Verification Code | Shows the entered number, code boxes, edit option; demo code opens the chat list | PASS | Emulator: "Enter the activation code for +1 202 555 0123", `12345` opened the chat list; "Wrong number? Edit" goes back |
+| 4 | Chat List | Avatar, name, preview, time; pinned, unread, muted; search, contacts, settings, compose | PASS | Emulator screenshot `docs/screenshots/04d-chat-list-telegram-12.2.png`: pins (Emma, CS301), green unread badges, grey muted badge, side menu (Contacts, Settings), search, compose |
+| 5 | Global Search | Filters local data while typing; Chats and Messages groups; opens the conversation | PASS | Reads live state (`search(data, query)`); unit test; emulator run recorded in REQUIREMENTS.md |
+| 6 | Contacts | Alphabetical, avatars, names, status; tap opens that person's chat | PASS | `openContactChat(id)` → `chat-<id>`; unit test; emulator run |
+| 7 | New Message | Opened from compose; New Group, New Channel, contacts; each connected | PASS | Emulator: compose → New Message → New Channel opened New Channel |
+| 8 | Private Chat | In/out bubbles, times, read ticks, composer; send adds a bubble; header → profile | PASS | Emulator (Day and Night, `08b-private-chat-night.png`); unit tests for sending |
+| 9 | Contact Profile | Photo, name, status, username, notification setting; back to chat; shared media | PASS | Emulator run; "Send Message" returns to the same chat |
+| 10 | Shared Media | Media grid, Files list, Links previews for the selected chat; thumbnail → viewer | PASS | Emulator: CS301 gallery tile opened the matching photo |
+| 11 | Media Viewer | Full-size image, sender, date, caption; move between images; back to gallery | PASS | Emulator: sender, date, caption, "1 of 2", arrows, "Back to gallery" |
+| 12 | Group Chat | Several participants, sender names, distinct avatars/colours, date separator, composer; header → info | PASS | Emulator screenshot `12b-group-chat-default-wallpaper.png` |
+| 13 | Group Information | Photo, name, description, member count, members, administrator, shared media | PASS | Member count = members + you (seed `memberIds` never includes you); owner/admin labels |
+| 14 | Select Members | Searchable list, selection marks, live count, Next enabled with ≥ 1 | PASS | Emulator run; Next disabled at 0 |
+| 15 | Group Details | Photo placeholder, name field, members summary; Create opens the chat with the entered name | PASS | Emulator run; unit test |
+| 16 | Channel Feed | Title, subscribers, text and image posts, times, views, reactions; header → info | PASS | Emulator: new channel feed, Campus News MUTE/UNMUTE; unit test for reactions |
+| 17 | Channel Information | Image, name, description, public link, subscribers, notification toggle, back to feed | PASS | Emulator: entered description shown, `t.me/audit_channel`, 1 subscriber |
+| 18 | New Channel | Image placeholder, name, description, Create Channel; name in feed, description in info | PASS | Emulator: "Audit Channel" + "Description kept check" |
+| 19 | Settings | Avatar, name, phone, username, labelled sections, Chat Appearance → screen 20 | PASS | Emulator (`19b-settings-night-grouped-phone.png`): phone `+1 202 555 0123`, sections Account / Settings / Demo |
+| 20 | Chat Appearance | Light/dark, accents, text size, preview updates immediately | PASS | Preview uses the same context; emulator run (Night, accent, 20 pt) |
 
-"Earlier" means the emulator runs recorded in `REQUIREMENTS.md` and `docs/screenshots/` on the same day. Nothing in those screens changed since, except the items in section 6.
+## 4. Other assignment requirements
 
-## 5. Items that are FAIL or UNVERIFIED
-
-| Item | Status | File | Explanation | How to verify or fix |
-|---|---|---|---|---|
-| Narrated demonstration video | **FAIL** (not made yet) | `docs/DEMO_GUIDE.md` | The student must record and narrate it. The AI cannot. | Follow DEMO_GUIDE parts 1–5 and tick the 20-screen checklist. Start with Settings → Reset Demo Data (this audit left an "Audit Channel" and a UK sign-in on the emulator). |
-| Conformity with the original assignment | UNVERIFIED | `REQUIREMENTS.md` | `ASSIGNMENT.md` is missing. | Put the instructor's assignment in the project as `ASSIGNMENT.md` and compare it line by line with `REQUIREMENTS.md`. |
-| Visual match with reference screenshots | UNVERIFIED | all screens | No reference images were provided or inspected. | Put the reference screenshots in a folder (e.g. `docs/reference/`), then compare each screen with `docs/screenshots/`. |
-| Stand-alone AI prompt/output pair | UNVERIFIED | `docs/AI_USAGE.md` §6 | Only needed if the instructor asks for one. None was captured, and none was invented. | Follow AI_USAGE.md section 6. |
-| Student's own changes recorded | UNVERIFIED | `docs/AI_USAGE.md` §5 | Currently "None so far". | If you change anything, add a row before submitting. |
-| Physical phone and iOS | UNVERIFIED | — | Only the Android emulator was used. | Scan the Expo QR code with Expo Go on a phone and run flow A–I from REQUIREMENTS.md. |
-| Small screens and large system font | UNVERIFIED | — | Only the Pixel 8 Pro size was used. | Create a small AVD (e.g. 5", 360 dp wide) or set Android font size to largest, then open Chat List, Private Chat and Settings and look for clipped text. |
-
-## 6. Defects and improvements fixed during this audit
-
-No functional defect was found. These smaller issues were fixed:
-
-| File | Change | Why |
+| Requirement | Status | Notes |
 |---|---|---|
-| `src/components/ConversationListItem.tsx`, `src/screens/ChatListScreen.tsx` | Green online dot on private-chat avatars when the contact is online, ringed in the list background colour (works in Night mode) | Telegram Android shows this dot in the chat list. `Avatar` already supported it, but nothing used it. Verified on the emulator (Emma, Mia). |
-| `src/components/ConversationListItem.tsx` | Removed a ternary whose two branches were identical (`colors.checks`) | Dead code |
-| `src/components/MediaGrid.tsx` | Removed an empty `columnWrapperStyle` | Dead code |
-| `src/screens/PhoneNumberScreen.tsx` | Hint changed to "Demo: any valid number works, e.g. United States 2025550123." | The old hint said to choose the United States even when another country was selected, but any valid number is accepted |
+| Runs on a phone or emulator | PASS (emulator) | Physical phone: UNVERIFIED (section 6) |
+| Fictional contacts, chats, media; fixed code; local data; no backend | PASS | `src/data/seed.ts`, code `12345`, AsyncStorage only |
+| Correct contact, group or channel across related screens | PASS | Routes pass IDs only; checked on the emulator for chat → profile → media → viewer, group → info → media, channel → info |
+| One visual version followed consistently | PASS | Telegram Android 12.2.0 (section 1) |
+| Visual consistency with that version | PASS for source values; picture comparison UNVERIFIED | No Telegram screenshots were available |
+| AI used during development | PASS | The AI built the project; see `docs/AI_USAGE.md` |
+| At least one real prompt and its output saved | PASS | Master prompt (`docs/ai-evidence/master-prompt.md`) and the first `MessageBubble` output (`docs/ai-evidence/MessageBubble.original.tsx.txt`) with the later diff |
+| Show in the video where the output is used and what changed | Student to do | `docs/DEMO_GUIDE.md` part 5 |
+| README with setup instructions and the demo code | PASS | `README.md` |
+| Source code and sample assets in the repository | PASS (local) | Local git repository; not published |
+| GitHub repository link | **FAIL** (not created) | The AI was told not to publish. The student must create it and check the link opens |
+| Narrated video in the student's own voice, all 20 screens, five parts | **FAIL** (not recorded) | Only the student can record it. Follow `docs/DEMO_GUIDE.md` |
+| YouTube link (Unlisted allowed) | **FAIL** (not uploaded) | After recording |
 
-After these changes: type check, lint and 15/15 tests passed again.
+## 5. Visual corrections made against Telegram 12.2.0
 
-## 7. Visual review (without references)
+| Screen(s) | Before | After (12.2.0 value) | Files |
+|---|---|---|---|
+| All | Semi-bold (600) titles and names | Roboto Medium (500), the only bold weight Telegram Android uses | 18 component and screen files |
+| All headers | Title 19 sp | 20 sp, 18 sp when there is a subtitle | `ScreenHeader.tsx` |
+| All | Dividers `#E6E6E6`, subtitle `#D7E5F2`, buttons `#3E88CE` | `#D9D9D9`, `#D5E8F7`, `#3A95D5` | `theme/colors.ts` |
+| Chat List | People/megaphone icons before group and channel names | Removed (12.2.0 draws none) | `ConversationListItem.tsx` |
+| Chat List | Name at 76 dp, preview sender in the button blue | 78 dp; sender `#3C7EB0` | `ConversationListItem.tsx`, `colors.ts` |
+| Chat List | No online indicator | Green dot `#4BCB1C` on online contacts | `ConversationListItem.tsx`, `ChatListScreen.tsx`, `Avatar.tsx` |
+| Chat List | Muted badge `#C7C7C7`, compose button `#3E88CE` | `#C6C9CC`, `#65A9E0` | `colors.ts` |
+| Chats | Out bubble `#EFFEDD`, out time `#6CAE6A`, radius 16 | `#EFFFDE`, `#70B15C`, radius 17 | `colors.ts`, `MessageBubble.tsx` |
+| Chats | Flat green wallpaper | Telegram's default 4-colour gradient under the original doodles | `scripts/generate_assets.py`, `assets/wallpaper_light.jpg` |
+| Group Chat | Sender names in the light avatar colours | Telegram's darker name colours; avatars use Telegram's avatar colours | `colors.ts`, `ChatView.tsx` |
+| Profiles, Settings | Same colour as the app bar | `#598FBA` | `ProfileHeader.tsx`, `colors.ts` |
+| Settings, profiles | Chevrons on some rows | Removed (Telegram Android rows have none) | 4 screens |
+| Verification, Settings | `+1 2025550123` | `+1 202 555 0123`, grouped like the country example | `validation.ts`, `PhoneNumberScreen.tsx` |
+| Night theme | Invented dark colours | "Dark Blue" values (app bar `#242D39`, bubbles `#232E3B` / `#3E618A`, badge `#64B5EF`, ticks `#87C7FF`) | `colors.ts` |
+| Chat Appearance | Invented accent colours | Telegram's accent options | `colors.ts` |
 
-No Telegram reference screenshots were available, so no claim of a reference comparison is made. The review compared emulator screenshots of this app with the default Telegram Android theme values listed in `docs/AI_USAGE.md` section 4.
+Checked on the emulator after the changes: Welcome, Phone Number, Verification, Chat List, Group Chat, Private Chat (Night), Settings (Day and Night). The other screens use the same palette and components and were not screenshotted again. Screenshots `01`–`21` in `docs/screenshots/` were taken before this visual pass, so their colours are slightly older.
 
-Known remaining visual differences:
+Earlier audit fixes kept: removed dead code in `ConversationListItem.tsx` and `MediaGrid.tsx`; the phone hint now says any valid number works.
 
-- Avatars, wallpapers and the logo are original drawings, not Telegram's.
-- No archive row, chat folders or stories bar in the chat list.
-- Profile headers do not collapse on scroll.
-- Settings shows the phone as `+44 7700900123` without grouping the national digits (Telegram groups them, e.g. `+44 7700 900123`).
-- The Select Members list moves down when the first chip appears.
-- Only 👍 ❤️ 🔥 reactions. No emoji keyboard, attachments or voice button.
+## 6. UNVERIFIED items
 
-## 8. Remaining submission blockers
+| Item | File | Explanation | How to verify |
+|---|---|---|---|
+| Picture-by-picture match with Telegram 12.2.0 | all screens | No Telegram screenshots were available | Put screenshots of Telegram Android (Blue theme) in `docs/reference/` and compare each with this app |
+| Physical Android phone | — | Only the emulator was used | Scan the Expo QR code with Expo Go and run flows A–I in `REQUIREMENTS.md` |
+| iOS | — | Not tested; the chosen reference is Android | Not required by the assignment |
+| Small screens and large system font | — | Only the Pixel 8 Pro size was used | Use a 360 dp-wide AVD or the largest Android font size; check Chat List, Private Chat, Settings for clipped text |
+| Instructor can open the links | — | The links do not exist yet | Open both links in a private browser window before submitting |
 
-1. Record and narrate the video (DEMO_GUIDE.md).
-2. Check the requirements against the real assignment (add `ASSIGNMENT.md`).
-3. If the instructor asks for it, capture a real stand-alone AI prompt/output pair (AI_USAGE.md §6).
-4. Record any change you make yourself in AI_USAGE.md §5.
+## 7. Remaining submission blockers
+
+1. Record and narrate the video in your own voice, all 20 screens, five parts (`docs/DEMO_GUIDE.md`). Start with Settings → Reset Demo Data.
+2. Upload the video to YouTube (Unlisted is allowed).
+3. Create the GitHub repository and push the project. The AI did not publish anything.
+4. Check that both links open from another account, then submit them.
+5. If you change anything yourself, record it in `docs/AI_USAGE.md` section 5 and mention it in the video.

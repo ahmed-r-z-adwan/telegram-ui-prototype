@@ -6,7 +6,7 @@ A university course project that recreates **20 screens of Telegram for Android*
 
 ## Visual reference
 
-Telegram for Android, default **Day** (blue accent) and **Night** themes. Colours and sizes follow the default values of the open-source Telegram Android theme (for example: app bar `#527DA3`, outgoing bubble `#EFFEDD`, unread badge `#4ECC5E`, 54 dp chat-list avatars, 72 dp rows). No Telegram screenshots were provided or inspected. The comparison is in [docs/AI_USAGE.md](docs/AI_USAGE.md#4-comparison-with-the-telegram-android-reference), and emulator screenshots of this app are in [docs/screenshots/](docs/screenshots/).
+**Telegram for Android 12.2.0**, default "Blue" day theme and "Dark Blue" night theme. Colours, text sizes, the bubble radius, the default wallpaper colours and the accent options were read from that version's official open-source code (for example: app bar `#527DA3`, outgoing bubble `#EFFFDE`, unread badge `#4ECC5E`, 54 dp avatars in 72 dp rows, 17 dp bubble corners). Sources, the reason for this version and all values are in [docs/VISUAL_REFERENCE.md](docs/VISUAL_REFERENCE.md). No Telegram screenshots were available, so screens were not compared picture by picture. Emulator screenshots of this app are in [docs/screenshots/](docs/screenshots/).
 
 ## Technology
 
@@ -123,7 +123,9 @@ src/
 assets/                 avatars/, media/, icons/, wallpapers, app icons
 scripts/generate_assets.py   draws all images
 tests/logic.test.mjs    unit tests
-docs/                   AI_USAGE.md, DEMO_GUIDE.md, FINAL_AUDIT.md, ai-evidence/, screenshots/
+docs/                   AI_USAGE.md, DEMO_GUIDE.md, FINAL_AUDIT.md, VISUAL_REFERENCE.md,
+                        ai-evidence/, screenshots/
+ASSIGNMENT.md           the instructor's original assignment
 ```
 
 ## Quality checks
@@ -144,7 +146,7 @@ npm run lint
 npx expo-doctor
 ```
 
-On 2026-12-05 all four passed: 15/15 tests, no TypeScript errors, no ESLint errors, and 20/20 Expo Doctor checks. The independent audit, with PASS / FAIL / UNVERIFIED for every requirement, is in [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md).
+On 2026-12-05 all four passed: 16/16 tests, no TypeScript errors, no ESLint errors, and 20/20 Expo Doctor checks. The independent audit, with PASS / FAIL / UNVERIFIED for every requirement, is in [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md).
 
 ## Assets
 
@@ -157,5 +159,5 @@ All images were drawn by `scripts/generate_assets.py` for this project: the avat
 - Group and channel photos cannot be changed. New ones get coloured initials.
 - New channels start with 1 subscriber and two demo posts. Seeded channels are read-only (MUTE bar), like a subscriber's view.
 - "Read" ticks are simulated 1.5 s after sending.
-- Colours are based on Telegram's default theme values, not measured from screenshots.
+- Colours and sizes come from the Telegram 12.2.0 source code, not from screenshots. Telegram 12.4 and newer use a white app bar by default; this prototype follows 12.2.0.
 - Tested on an Android emulator (Pixel 8 Pro, Android 16 image) in Expo Go. iOS and physical phones were not tested.

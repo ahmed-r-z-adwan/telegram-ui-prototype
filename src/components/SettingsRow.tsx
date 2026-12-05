@@ -87,5 +87,5 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 13, marginTop: 2 },
   value: { fontSize: 15, marginLeft: 8 },
   section: { marginBottom: 10, paddingVertical: 4 },
-  sectionTitle: { fontSize: 15, fontWeight: '600', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
+  sectionTitle: { fontSize: 15, fontWeight: '500', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
 });

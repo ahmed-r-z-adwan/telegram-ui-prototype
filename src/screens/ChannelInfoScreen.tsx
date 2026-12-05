@@ -59,7 +59,6 @@ export default function ChannelInfoScreen({ navigation, route }: ScreenProps<'Ch
             title="Shared Media"
             value={`${mediaCount}`}
             onPress={() => navigation.navigate('SharedMedia', { conversationId: channel.id })}
-            showChevron
           />
           <SettingsRow icon="megaphone-outline" title="Open Channel Feed" onPress={() => returnTo('ChannelFeed', channel.id)} />
         </SettingsSection>

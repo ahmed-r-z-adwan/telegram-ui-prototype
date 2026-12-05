@@ -25,7 +25,7 @@ export default function ProfileHeader({ id, name, status, image, fab }: Props) {
   const insets = useSafeAreaInsets();
   const { colors } = useAppearance();
   return (
-    <View style={[styles.container, { backgroundColor: colors.header, paddingTop: insets.top }]}>
+    <View style={[styles.container, { backgroundColor: colors.profileHeader, paddingTop: insets.top }]}>
       <Pressable
         onPress={() => navigation.canGoBack() && navigation.goBack()}
         style={styles.back}
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   back: { width: 48, height: 56, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
   info: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 },
   texts: { flex: 1, marginLeft: 18 },
-  name: { fontSize: 20, fontWeight: '600' },
+  name: { fontSize: 20, fontWeight: '500' },
   status: { fontSize: 14, marginTop: 3 },
   fab: {
     position: 'absolute',

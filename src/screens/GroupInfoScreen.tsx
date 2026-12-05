@@ -70,7 +70,6 @@ export default function GroupInfoScreen({ navigation, route }: ScreenProps<'Grou
             title="Shared Media"
             value={`${mediaTotal}`}
             onPress={() => navigation.navigate('SharedMedia', { conversationId: group.id })}
-            showChevron
           />
         </SettingsSection>
         <SettingsSection title={plural(memberCount, 'member', 'members')}>

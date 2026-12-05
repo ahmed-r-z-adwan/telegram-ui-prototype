@@ -31,9 +31,9 @@ const styles = StyleSheet.create({
   container: { flex: 1, padding: 24 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   logo: { width: 150, height: 150, marginBottom: 28 },
-  title: { fontSize: 26, fontWeight: '600', marginBottom: 12 },
+  title: { fontSize: 26, fontWeight: '500', marginBottom: 12 },
   text: { fontSize: 16, textAlign: 'center', lineHeight: 24 },
-  bold: { fontWeight: '600' },
+  bold: { fontWeight: '500' },
   note: { fontSize: 12, marginTop: 24, textAlign: 'center' },
   button: { marginBottom: 24 },
 });

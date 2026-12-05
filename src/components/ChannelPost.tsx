@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     width: '92%',
     elevation: 1,
   },
-  channel: { fontWeight: '600', fontSize: 14, paddingTop: 7, paddingHorizontal: 10, paddingBottom: 4 },
+  channel: { fontWeight: '500', fontSize: 14, paddingTop: 7, paddingHorizontal: 10, paddingBottom: 4 },
   pad: { paddingHorizontal: 10, paddingBottom: 6 },
   imageWrap: { width: '100%' },
   image: { width: '100%', height: undefined, aspectRatio: 4 / 3 },
@@ -82,5 +82,5 @@ const styles = StyleSheet.create({
   reactions: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingHorizontal: 9, height: 28 },
   emoji: { fontSize: 15 },
-  count: { color: '#FFFFFF', fontSize: 13, fontWeight: '600', marginLeft: 4 },
+  count: { color: '#FFFFFF', fontSize: 13, fontWeight: '500', marginLeft: 4 },
 });

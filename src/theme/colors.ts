@@ -1,7 +1,9 @@
 /**
- * Colour palettes modelled on Telegram for Android's default "Day" (light)
- * and "Night" (dark) themes. Accent colours change the app bar, buttons,
- * links, checkboxes and outgoing bubbles.
+ * Colour palettes taken from Telegram for Android 12.2.0 (open source,
+ * github.com/DrKLO/Telegram, commit 17b771e): the default "Blue" day theme
+ * (ThemeColors.java defaults) and the default "Dark Blue" night theme
+ * (darkblue.attheme). Accent colours are the first options of Telegram's
+ * accent picker. See docs/VISUAL_REFERENCE.md.
  */
 import type { AccentKey, ThemeMode } from '../models/types';
 
@@ -12,6 +14,10 @@ export interface Accent {
   primary: string;
   /** Light theme app bar. */
   header: string;
+  /** Floating action button in the light theme. */
+  fab: string;
+  /** Accent in the dark theme (links, badges, buttons). */
+  primaryDark: string;
   /** Outgoing bubble in the light theme. */
   outBubbleLight: string;
   /** Outgoing bubble in the dark theme. */
@@ -19,12 +25,13 @@ export interface Accent {
 }
 
 export const ACCENTS: Accent[] = [
-  { key: 'blue', label: 'Blue', primary: '#3E88CE', header: '#527DA3', outBubbleLight: '#EFFEDD', outBubbleDark: '#2B5278' },
-  { key: 'cyan', label: 'Cyan', primary: '#1FA4B8', header: '#2A8E9F', outBubbleLight: '#E1F7F9', outBubbleDark: '#1E5862' },
-  { key: 'green', label: 'Green', primary: '#3FA45B', header: '#4A8F5D', outBubbleLight: '#E5F8DA', outBubbleDark: '#2D5A36' },
-  { key: 'violet', label: 'Violet', primary: '#8A65D6', header: '#7559A8', outBubbleLight: '#EEE7FC', outBubbleDark: '#4B3B78' },
-  { key: 'pink', label: 'Pink', primary: '#D6588E', header: '#B5527B', outBubbleLight: '#FCE6EF', outBubbleDark: '#6B2D49' },
-  { key: 'orange', label: 'Orange', primary: '#E8862F', header: '#C27839', outBubbleLight: '#FDEFDC', outBubbleDark: '#6E4420' },
+  // Blue = Telegram's untinted default theme.
+  { key: 'blue', label: 'Blue', primary: '#3A95D5', header: '#527DA3', fab: '#65A9E0', primaryDark: '#64B5EF', outBubbleLight: '#EFFFDE', outBubbleDark: '#3E618A' },
+  { key: 'cyan', label: 'Cyan', primary: '#2491AD', header: '#2491AD', fab: '#2491AD', primaryDark: '#43ACC7', outBubbleLight: '#E1F7F9', outBubbleDark: '#1E5862' },
+  { key: 'green', label: 'Green', primary: '#239853', header: '#239853', fab: '#239853', primaryDark: '#52AC44', outBubbleLight: '#E5F8DA', outBubbleDark: '#2D5A36' },
+  { key: 'violet', label: 'Violet', primary: '#7F63C3', header: '#7F63C3', fab: '#7F63C3', primaryDark: '#8366CC', outBubbleLight: '#EEE7FC', outBubbleDark: '#4B3B78' },
+  { key: 'pink', label: 'Pink', primary: '#CE5E82', header: '#CE5E82', fab: '#CE5E82', primaryDark: '#CD5F93', outBubbleLight: '#FCE6EF', outBubbleDark: '#6B2D49' },
+  { key: 'orange', label: 'Orange', primary: '#D28036', header: '#D28036', fab: '#D28036', primaryDark: '#D28036', outBubbleLight: '#FDEFDC', outBubbleDark: '#6E4420' },
 ];
 
 export function getAccent(key: AccentKey): Accent {
@@ -38,6 +45,8 @@ export interface Palette {
   /** Grey background between settings sections. */
   sectionBackground: string;
   header: string;
+  /** Big profile header (Contact, Group, Channel info, Settings). */
+  profileHeader: string;
   headerText: string;
   headerSubtext: string;
   text: string;
@@ -54,6 +63,8 @@ export interface Palette {
   inTime: string;
   outTime: string;
   checks: string;
+  /** Sender name before the preview in the chat list ("Emma: ..."). */
+  nameMessage: string;
   serviceBubble: string;
   serviceText: string;
   inputBackground: string;
@@ -70,28 +81,30 @@ export function buildPalette(mode: ThemeMode, accentKey: AccentKey): Palette {
       mode,
       background: '#1D2733',
       sectionBackground: '#151E27',
-      header: '#212D3B',
+      header: '#242D39',
+      profileHeader: '#212D3B',
       headerText: '#FFFFFF',
-      headerSubtext: '#8B9AAB',
+      headerSubtext: 'rgba(219,242,255,0.49)',
       text: '#F5F5F5',
       textSecondary: '#7D8B99',
       separator: '#10171F',
-      primary: accent.primary,
-      badge: accent.primary,
-      badgeMuted: '#3E4A58',
-      inBubble: '#182533',
+      primary: accent.primaryDark,
+      badge: accent.primaryDark,
+      badgeMuted: '#3E5263',
+      inBubble: '#232E3B',
       outBubble: accent.outBubbleDark,
-      inBubbleText: '#F5F5F5',
-      outBubbleText: '#FFFFFF',
-      inTime: '#6D7F8F',
-      outTime: '#7DA8D3',
-      checks: '#72BCFD',
-      serviceBubble: 'rgba(0,0,0,0.35)',
+      inBubbleText: '#FAFAFA',
+      outBubbleText: '#FAFAFA',
+      inTime: 'rgba(128,145,160,0.85)',
+      outTime: accent.key === 'blue' ? '#8FBCDF' : '#B5C8D8',
+      checks: accent.key === 'blue' ? '#87C7FF' : '#B5C8D8',
+      nameMessage: '#E9EEF4',
+      serviceBubble: 'rgba(53,66,81,0.51)',
       serviceText: '#FFFFFF',
-      inputBackground: '#1D2733',
-      fab: accent.primary,
+      inputBackground: '#212D3B',
+      fab: accent.key === 'blue' ? '#5FA3DE' : accent.primaryDark,
       danger: '#EF5B5B',
-      online: accent.primary,
+      online: accent.primaryDark,
       ripple: 'rgba(255,255,255,0.08)',
     };
   }
@@ -100,39 +113,56 @@ export function buildPalette(mode: ThemeMode, accentKey: AccentKey): Palette {
     background: '#FFFFFF',
     sectionBackground: '#F0F0F0',
     header: accent.header,
+    profileHeader: accent.key === 'blue' ? '#598FBA' : accent.header,
     headerText: '#FFFFFF',
-    headerSubtext: '#D7E5F2',
+    headerSubtext: '#D5E8F7',
     text: '#222222',
     textSecondary: '#8B8D8F',
-    separator: '#E6E6E6',
+    separator: '#D9D9D9',
     primary: accent.primary,
     badge: '#4ECC5E',
-    badgeMuted: '#C7C7C7',
+    badgeMuted: '#C6C9CC',
     inBubble: '#FFFFFF',
     outBubble: accent.outBubbleLight,
     inBubbleText: '#000000',
     outBubbleText: '#000000',
     inTime: '#A1AAB3',
-    // Telegram's classic green ticks suit the blue/green accents; others reuse the accent.
-    outTime: accent.key === 'blue' || accent.key === 'green' ? '#6CAE6A' : accent.primary,
+    // Telegram's green time and ticks belong to the green bubble; other accents reuse the accent.
+    outTime: accent.key === 'blue' || accent.key === 'green' ? '#70B15C' : accent.primary,
     checks: accent.key === 'blue' || accent.key === 'green' ? '#5DB050' : accent.primary,
+    nameMessage: accent.key === 'blue' ? '#3C7EB0' : accent.primary,
     serviceBubble: 'rgba(0,0,0,0.22)',
     serviceText: '#FFFFFF',
     inputBackground: '#FFFFFF',
-    fab: accent.primary,
+    fab: accent.fab,
     danger: '#E53935',
     online: accent.primary,
     ripple: 'rgba(0,0,0,0.06)',
   };
 }
 
-/** Telegram assigns each user one of seven name colours inside groups. */
-export const NAME_COLORS = ['#E17076', '#7BC862', '#E5A64E', '#65AADD', '#A695E7', '#EE7AAE', '#6EC9CB'];
+/**
+ * Telegram gives each user one of seven colours: red, orange, violet, green,
+ * cyan, blue, pink. Avatars use the light version, sender names in groups the
+ * darker one (Telegram 12.2.0 avatar_background* and avatar_nameInMessage*).
+ */
+export const AVATAR_COLORS = ['#FF845E', '#FEBB5B', '#B694F9', '#9AD164', '#5BCBE3', '#5CAFFA', '#FF8AAC'];
+export const NAME_COLORS = ['#CC5049', '#D67722', '#955CDB', '#40A920', '#309EBA', '#368AD1', '#C7508B'];
 
-export function colorForId(id: string): string {
+function colorIndex(id: string): number {
   let hash = 0;
   for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  return NAME_COLORS[hash % NAME_COLORS.length];
+  return hash % AVATAR_COLORS.length;
+}
+
+/** Avatar / icon background colour for an ID. */
+export function colorForId(id: string): string {
+  return AVATAR_COLORS[colorIndex(id)];
+}
+
+/** Sender-name colour in group chats; same index as the avatar colour. */
+export function nameColorForId(id: string): string {
+  return NAME_COLORS[colorIndex(id)];
 }
 
 export const TEXT_SIZE_MIN = 12;

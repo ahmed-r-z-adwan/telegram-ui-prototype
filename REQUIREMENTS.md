@@ -1,6 +1,6 @@
 # Requirements Checklist
 
-No `ASSIGNMENT.md` was in the project folder, so the master prompt ([docs/ai-evidence/master-prompt.md](docs/ai-evidence/master-prompt.md)) is the source of these requirements. If your instructor's original assignment differs, the original wins. Check it against this list.
+The instructor's assignment is in [ASSIGNMENT.md](ASSIGNMENT.md) and is the authoritative source. This list was first written from the master prompt ([docs/ai-evidence/master-prompt.md](docs/ai-evidence/master-prompt.md)). The final, assignment-based assessment is in [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md).
 
 **Verification key**
 

@@ -70,7 +70,6 @@ export default function ContactProfileScreen({ navigation, route }: ScreenProps<
             title="Shared Media"
             value={`${mediaCount + fileCount + linkCount}`}
             onPress={() => navigation.navigate('SharedMedia', { conversationId: chatId })}
-            showChevron
           />
           <SettingsRow icon="chatbubble-outline" title="Send Message" onPress={openChat} />
         </SettingsSection>

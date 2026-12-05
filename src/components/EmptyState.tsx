@@ -24,6 +24,6 @@ export default function EmptyState({ icon, title, message }: Props) {
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, minHeight: 260 },
   icon: { marginBottom: 12, opacity: 0.7 },
-  title: { fontSize: 18, fontWeight: '600', textAlign: 'center' },
+  title: { fontSize: 18, fontWeight: '500', textAlign: 'center' },
   message: { fontSize: 15, textAlign: 'center', marginTop: 6, lineHeight: 21 },
 });

@@ -38,9 +38,9 @@ The full master prompt, copied verbatim, is in [`ai-evidence/master-prompt.md`](
 
 ## 4. Comparison with the Telegram Android reference
 
-**Reference used.** Telegram for Android, default *Day* (blue) and *Night* themes. The AI took colour values and layout sizes from its knowledge of the open-source Telegram Android default theme (for example: app bar `#527DA3`, outgoing bubble `#EFFEDD`, green unread badge `#4ECC5E`, grey muted badge, 54 dp avatars, 72 dp rows).
+**Reference used.** Telegram for Android **12.2.0**, default "Blue" day and "Dark Blue" night themes. At first the AI used colour values from its own knowledge. In a later visual pass the same day, it read the values from Telegram's official open-source code for 12.2.0 and corrected the differences. Sources and values: [`VISUAL_REFERENCE.md`](VISUAL_REFERENCE.md). Corrections: [`FINAL_AUDIT.md`](FINAL_AUDIT.md) section 5.
 
-**What was not available.** No reference screenshots were provided in the project, and the AI did **not** open or inspect any Telegram screenshots. The match below is judged from emulator screenshots of this app against those known values.
+**What was not available.** No reference screenshots were provided in the project, and the AI did **not** open or download any Telegram screenshots. The match below is judged from emulator screenshots of this app against the source values.
 
 | Area | Result in this prototype | Difference from real Telegram |
 |---|---|---|
@@ -49,7 +49,7 @@ The full master prompt, copied verbatim, is in [`ai-evidence/master-prompt.md`](
 | Groups | Coloured sender names, avatar at the end of each run, service message "You created the group" | No reply/forward features |
 | Channels | Wide posts with channel name, photo, view counter, reaction chips, MUTE bar | Reactions limited to 👍 ❤️ 🔥 |
 | Profiles and settings | Coloured header with large avatar, round action button on the edge, sectioned info rows, switches | Header does not collapse on scroll |
-| Night theme | Dark blue-grey palette (`#1D2733`, `#212D3B`) | Close match |
+| Night theme | "Dark Blue" palette (`#1D2733`, `#242D39`, bubbles `#232E3B` / `#3E618A`) | Values from the 12.2.0 source |
 
 Emulator screenshots of every screen are in [`screenshots/`](screenshots/).
 

@@ -22,7 +22,7 @@ export default function PhoneNumberScreen({ navigation }: ScreenProps<'PhoneNumb
     const problem = validatePhone(number, country);
     setError(problem);
     if (problem) return;
-    navigation.navigate('Verification', { phone: formatFullPhone(country.dialCode, number) });
+    navigation.navigate('Verification', { phone: formatFullPhone(country.dialCode, number, country.example) });
   };
 
   return (

@@ -289,9 +289,20 @@ MEDIA_SPECS = {
 
 
 # ---------------------------------------------------------- wallpaper ----
-def doodle_wallpaper(name, bg_top, bg_bottom, ink, alpha):
+def corner_gradient(size, tl, tr, br, bl):
+    """Smooth blend of four corner colours (like Telegram's default gradient wallpaper)."""
+    w, h = size
+    small = Image.new("RGB", (2, 2))
+    small.putdata([tl, tr, bl, br])
+    return small.resize((w, h), Image.BILINEAR)
+
+
+def doodle_wallpaper(name, bg_top, bg_bottom, ink, alpha, corners=None):
     w, h = 720, 1280
-    base = vertical_gradient((w, h), bg_top, bg_bottom).convert("RGBA")
+    if corners:
+        base = corner_gradient((w, h), *corners).convert("RGBA")
+    else:
+        base = vertical_gradient((w, h), bg_top, bg_bottom).convert("RGBA")
     layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     rnd = random.Random(21)
@@ -372,7 +383,9 @@ if __name__ == "__main__":
     draw_symbol_avatar("football_club", (110, 190, 120), (40, 130, 70), paint_ball)
     for name, fn in MEDIA_SPECS.items():
         fn().save(MEDIA / f"{name}.jpg", quality=82)
-    doodle_wallpaper("wallpaper_light", (176, 206, 160), (138, 186, 150), (70, 110, 70), 55)
+    # Corner colours of Telegram Android's default wallpaper (12.2.0: #DBDDBB, #6BA587, #D5D88D, #88B884).
+    doodle_wallpaper("wallpaper_light", None, None, (40, 70, 40), 45,
+                     corners=((0xDB, 0xDD, 0xBB), (0x6B, 0xA5, 0x87), (0xD5, 0xD8, 0x8D), (0x88, 0xB8, 0x84)))
     doodle_wallpaper("wallpaper_dark", (21, 32, 44), (14, 22, 31), (120, 150, 180), 30)
     logo(240, ICONS / "logo.png")
     app_icon()

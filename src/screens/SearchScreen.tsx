@@ -97,8 +97,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 12, minHeight: 64 },
   texts: { flex: 1, marginLeft: 12, paddingVertical: 10, paddingRight: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   line: { flexDirection: 'row', alignItems: 'center' },
-  title: { flex: 1, fontSize: 16, fontWeight: '600' },
+  title: { flex: 1, fontSize: 16, fontWeight: '500' },
   date: { fontSize: 13, marginLeft: 8 },
   sub: { fontSize: 15, marginTop: 3 },
-  section: { fontSize: 15, fontWeight: '600', paddingHorizontal: 16, paddingVertical: 8 },
+  section: { fontSize: 15, fontWeight: '500', paddingHorizontal: 16, paddingVertical: 8 },
 });

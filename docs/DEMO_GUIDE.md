@@ -14,7 +14,7 @@ Use this to record the video. **Record and narrate it yourself, in your own voic
 1. **Welcome (01):** point at the logo and text, then tap **Start Messaging**.
 2. **Phone Number (02):** tap the country row, choose another country (the code changes), then choose **United States** again. Tap → with an empty or short number to show the error, then enter `2025550123` and tap →.
 3. **Verification (03):** the number you typed is shown. Type `11111` to show the error, then `12345`.
-4. **Chat List (04):** show the pinned chats (Emma, CS301), unread badges (Liam, Campus News), muted chats (Mobile Dev Team, grey badge), and the group and channel icons.
+4. **Chat List (04):** show the pinned chats (Emma, CS301), unread badges (Liam, Campus News), muted chats (Mobile Dev Team, grey badge), and the green online dots (Emma, Mia).
 5. **Search (05):** tap 🔍, type `coffee` (Chats and Messages sections), then `zzz` (empty state). Clear it, type `campus` and open the result.
 6. **Contacts (06):** go back, tap ☰ → **Contacts**, scroll the A–Z list, and tap a contact to open the chat.
 7. **New Message (07):** go back to the list and tap the ✏️ button. Show New Group, New Channel and the contacts.

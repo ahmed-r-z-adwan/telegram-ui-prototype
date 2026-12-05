@@ -76,6 +76,6 @@ const styles = StyleSheet.create({
   photo: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginRight: 18 },
   input: { fontSize: 18, borderBottomWidth: 2, paddingVertical: 8 },
   error: { fontSize: 13, marginTop: 6 },
-  section: { fontSize: 15, fontWeight: '600', paddingHorizontal: 20, paddingVertical: 8 },
+  section: { fontSize: 15, fontWeight: '500', paddingHorizontal: 20, paddingVertical: 8 },
   list: { paddingBottom: 96 },
 });

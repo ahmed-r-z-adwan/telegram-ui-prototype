@@ -24,7 +24,7 @@ interface Props {
 
 export default function ConversationListItem({ conversation, title, avatar, last, online, onPress }: Props) {
   const { colors } = useAppearance();
-  const { pinned, muted, unreadCount, kind } = conversation;
+  const { pinned, muted, unreadCount } = conversation;
 
   let preview = last ? last.text : 'No messages yet';
   if (last && !last.text && last.hasPhoto) preview = 'Photo';
@@ -42,8 +42,6 @@ export default function ConversationListItem({ conversation, title, avatar, last
       </View>
       <View style={[styles.body, { borderBottomColor: colors.separator }]}>
         <View style={styles.topLine}>
-          {kind === 'group' ? <Ionicons name="people" size={16} color={colors.text} style={styles.kindIcon} /> : null}
-          {kind === 'channel' ? <Ionicons name="megaphone" size={15} color={colors.text} style={styles.kindIcon} /> : null}
           <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
             {title}
           </Text>
@@ -61,7 +59,7 @@ export default function ConversationListItem({ conversation, title, avatar, last
         </View>
         <View style={styles.bottomLine}>
           <Text style={[styles.preview, { color: colors.textSecondary }]} numberOfLines={1}>
-            {last?.author ? <Text style={{ color: colors.mode === 'dark' ? colors.text : colors.primary }}>{`${last.author}: `}</Text> : null}
+            {last?.author ? <Text style={{ color: colors.nameMessage }}>{`${last.author}: `}</Text> : null}
             {last?.hasPhoto ? <Text>🖼 </Text> : null}
             {preview}
           </Text>
@@ -80,11 +78,10 @@ export default function ConversationListItem({ conversation, title, avatar, last
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', height: 72, paddingLeft: 10 },
-  avatar: { marginRight: 12 },
+  avatar: { marginRight: 14 },
   body: { flex: 1, height: 72, justifyContent: 'center', paddingRight: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   topLine: { flexDirection: 'row', alignItems: 'center' },
-  kindIcon: { marginRight: 4 },
-  name: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
+  name: { fontSize: 16, fontWeight: '500', flexShrink: 1 },
   mutedIcon: { marginLeft: 4 },
   flex: { flex: 1 },
   tick: { marginRight: 3 },
@@ -92,6 +89,6 @@ const styles = StyleSheet.create({
   bottomLine: { flexDirection: 'row', alignItems: 'center', marginTop: 5 },
   preview: { flex: 1, fontSize: 15 },
   badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
-  badgeText: { color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
+  badgeText: { color: '#FFFFFF', fontSize: 13, fontWeight: '500' },
   pin: { marginLeft: 8, transform: [{ rotate: '45deg' }] },
 });

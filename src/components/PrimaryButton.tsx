@@ -29,5 +29,5 @@ export default function PrimaryButton({ title, onPress, disabled, style }: Props
 
 const styles = StyleSheet.create({
   button: { height: 50, borderRadius: 10, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingHorizontal: 24 },
-  text: { color: '#FFFFFF', fontSize: 16, fontWeight: '600', letterSpacing: 0.3 },
+  text: { color: '#FFFFFF', fontSize: 16, fontWeight: '500', letterSpacing: 0.3 },
 });

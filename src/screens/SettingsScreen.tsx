@@ -48,7 +48,7 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
         </SettingsSection>
 
         <SettingsSection title="Settings">
-          <SettingsRow icon="color-palette-outline" title="Chat Appearance" subtitle="Theme, accent colour, text size" onPress={() => navigation.navigate('ChatAppearance')} showChevron />
+          <SettingsRow icon="color-palette-outline" title="Chat Appearance" subtitle="Theme, accent colour, text size" onPress={() => navigation.navigate('ChatAppearance')} />
           <SettingsRow
             icon="moon-outline"
             title="Night Mode"

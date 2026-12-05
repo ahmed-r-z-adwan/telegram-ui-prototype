@@ -106,5 +106,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { paddingVertical: 8 },
   muteBar: { minHeight: 50, alignItems: 'center', justifyContent: 'center' },
-  muteText: { fontSize: 15, fontWeight: '600', letterSpacing: 0.5, paddingVertical: 15 },
+  muteText: { fontSize: 15, fontWeight: '500', letterSpacing: 0.5, paddingVertical: 15 },
 });

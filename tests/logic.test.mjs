@@ -10,7 +10,7 @@ import { appReducer } from '../src/context/appReducer.ts';
 import { createSeedData, DEMO_CODE } from '../src/data/seed.ts';
 import { formatCount, formatDayLabel, initials } from '../src/utils/format.ts';
 import { lastActivity, messagesFor, search, sortedConversations } from '../src/utils/selectors.ts';
-import { isValidCode, slugify, validatePhone, validateTitle } from '../src/utils/validation.ts';
+import { formatFullPhone, isValidCode, slugify, validatePhone, validateTitle } from '../src/utils/validation.ts';
 
 const NOW = new Date('2026-12-05T12:00:00').getTime();
 const seed = () => createSeedData(NOW);
@@ -178,4 +178,11 @@ test('formatting helpers', () => {
   assert.equal(initials('Ava Thompson'), 'AT');
   assert.equal(formatDayLabel(NOW, NOW), 'Today');
   assert.equal(formatDayLabel(NOW - 86400000, NOW), 'Yesterday');
+});
+
+test('full phone number is grouped like the country example', () => {
+  assert.equal(formatFullPhone('+1', '2025550123'), '+1 2025550123');
+  assert.equal(formatFullPhone('+1', '2025550123', '202 555 0123'), '+1 202 555 0123');
+  assert.equal(formatFullPhone('+44', '7700900123', '7700 900123'), '+44 7700 900123');
+  assert.equal(formatFullPhone('+44', '770090', '7700 900123'), '+44 7700 90');
 });

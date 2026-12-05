@@ -1,0 +1,71 @@
+/**
+ * Date and number formatting in the style Telegram for Android uses.
+ * Pure functions: no React imports.
+ */
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+
+export function isSameDay(a: number, b: number): boolean {
+  const x = new Date(a);
+  const y = new Date(b);
+  return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+}
+
+/** "14:05" */
+export function formatTime(ts: number): string {
+  const d = new Date(ts);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Chat-list timestamp: time today, weekday this week, otherwise "Nov 28". */
+export function formatListDate(ts: number, now: number = Date.now()): string {
+  if (isSameDay(ts, now)) return formatTime(ts);
+  const diffDays = (now - ts) / 86400000;
+  const d = new Date(ts);
+  if (diffDays < 7) return WEEKDAYS[d.getDay()];
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+}
+
+/** Date separator inside a chat: "Today", "Yesterday", "December 1". */
+export function formatDayLabel(ts: number, now: number = Date.now()): string {
+  if (isSameDay(ts, now)) return 'Today';
+  if (isSameDay(ts, now - 86400000)) return 'Yesterday';
+  const d = new Date(ts);
+  const sameYear = d.getFullYear() === new Date(now).getFullYear();
+  return `${MONTHS_LONG[d.getMonth()]} ${d.getDate()}${sameYear ? '' : `, ${d.getFullYear()}`}`;
+}
+
+/** Media viewer / file list date: "Dec 3 at 14:05". */
+export function formatFullDate(ts: number): string {
+  const d = new Date(ts);
+  return `${MONTHS[d.getMonth()]} ${d.getDate()} at ${formatTime(ts)}`;
+}
+
+/** 12480 -> "12.5K", 2930 -> "2930" (Telegram style view counter). */
+export function formatCount(n: number): string {
+  if (n >= 1000000) return `${(n / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (n >= 10000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+  return `${n}`;
+}
+
+/** 12480 -> "12,480" */
+export function formatThousands(n: number): string {
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+export function plural(n: number, one: string, many: string): string {
+  return `${formatThousands(n)} ${n === 1 ? one : many}`;
+}
+
+/** Initials for avatars without a photo: "Ava Thompson" -> "AT". */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  const first = Array.from(parts[0])[0] ?? '';
+  const second = parts.length > 1 ? Array.from(parts[parts.length - 1])[0] ?? '' : '';
+  return (first + second).toUpperCase();
+}

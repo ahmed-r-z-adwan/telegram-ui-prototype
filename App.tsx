@@ -1,20 +1,37 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { AppDataProvider, useAppData } from './src/context/AppDataContext';
+import { AppearanceProvider, useAppearance } from './src/context/AppearanceContext';
+import AppNavigator from './src/navigation/AppNavigator';
+
+/** Waits until saved data and appearance settings are loaded. */
+function Root() {
+  const { loaded: dataLoaded } = useAppData();
+  const { loaded: appearanceLoaded, colors } = useAppearance();
+  if (!dataLoaded || !appearanceLoaded) {
+    return (
+      <View style={[styles.loading, { backgroundColor: colors.background }]}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+  return <AppNavigator />;
+}
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      <AppearanceProvider>
+        <AppDataProvider>
+          <Root />
+        </AppDataProvider>
+      </AppearanceProvider>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

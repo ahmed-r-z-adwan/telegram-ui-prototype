@@ -203,7 +203,7 @@ export default function ChatListScreen({ navigation }: TabScreenProps<'ChatList'
       <Animated.View style={lift} pointerEvents="box-none">
         <View style={styles.searchRow}>
           <ScalePressable onPress={() => navigation.navigate('Search')} disabled={selecting} depth={0.02} accessibilityLabel="Search chats">
-            <Glass radius={20} style={styles.search}>
+            <Glass radius={20} tone="field" style={styles.search}>
               <Icon name="search" size={19} color={colors.textSecondary} />
               <Text style={[styles.searchText, { color: colors.textSecondary }]}>Search Chats</Text>
             </Glass>

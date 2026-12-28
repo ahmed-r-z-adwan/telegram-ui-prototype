@@ -1,5 +1,15 @@
 # Final Audit
 
+> **Update, 2026-12-28. The visual baseline is now Telegram for Android 13.4.6.** The whole design was converted (see `AI_USAGE.md` section 5 and `VISUAL_REFERENCE.md`), so everything below that mentions 12.2.0, the side menu, the blue app bar or notification switches describes older versions. Checked again on the same emulator (Pixel 8 Pro, Expo Go), starting from Reset Demo Data:
+>
+> - All 20 screens and the new My Profile tab were opened; the screenshots in `docs/screenshots/` are from this check. Sending, simulated answers, a voice message, reply by swipe, the message menu, sharing a channel post, group and channel creation, chat selection, folder swipe and dragging the tab bar were exercised.
+> - Night theme on the main tabs, private chat, group chat and Chat Appearance. Violet accent in both themes.
+> - The circular theme change was recorded and inspected frame by frame.
+> - 360 dp width with the system font at 130%: chat list, group chat, group information, settings, chat appearance. Clipped letters in the chat list were found and fixed.
+> - Compared with screenshots of Telegram 13.4.6 from the student's phone (private, not in the repository): main tabs, menu, chats, channel and profiles. This closes the older item "picture-by-picture match" for those screens; the sign-in and creation screens were not compared with pictures.
+> - TypeScript 0 errors, ESLint 0 problems, unit tests **29/29**, Expo Doctor **20/20**.
+> - Still UNVERIFIED: a physical phone running this app, and iOS.
+
 > **Update, 2026-12-27.** The drawn portraits, photos and wallpaper were replaced with the student's picture sheets, and three defects were fixed (wallpaper size, lost digits on fast typing, counter format; see `AI_USAGE.md` section 5). Checked on the same emulator from Reset Demo Data: sign-in, chat list, selection, side menu, search, contacts, new message, private and group chat, message menu, profile, shared media, viewer, group and channel information, channel feed, member picker, group form, settings and chat appearance, with Night mode on five screens. New Channel, the Welcome screen and the 360 dp layout were not opened again for screenshots; their layout code did not change. TypeScript 0 errors, ESLint 0 problems, unit tests 29/29, Expo Doctor 20/20.
 > The enlarged photos are slightly soft in the full-screen viewer, because each source picture is only about 233 × 187 pixels.
 

@@ -44,7 +44,7 @@ export default function SearchInput({ value, onChangeText, placeholder = 'Search
   );
   if (variant === 'header') {
     return (
-      <Glass radius={23} style={[styles.wrap, styles.header]}>
+      <Glass radius={23} tone="field" style={[styles.wrap, styles.header]}>
         {field}
       </Glass>
     );

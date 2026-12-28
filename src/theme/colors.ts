@@ -61,6 +61,8 @@ export interface Palette {
   /** Floating glass: tint over the blur, hairline edge and shadow. */
   glass: string;
   glassChat: string;
+  /** Search fields: a little lighter than the bars at night. */
+  glassField: string;
   glassStroke: string;
   glassShadow: string;
   /** Selected tab of the glass bars: icon, label and the pill behind it. */
@@ -118,7 +120,8 @@ export function buildPalette(mode: ThemeMode, accentKey: AccentKey): Palette {
       field: '#2A394B',
       glass: 'rgba(32,46,62,0.85)',
       glassChat: 'rgba(35,49,65,0.82)',
-      glassStroke: 'rgba(255,255,255,0.09)',
+      glassField: 'rgba(46,57,71,0.86)',
+      glassStroke: 'rgba(255,255,255,0.05)',
       glassShadow: '0px 1px 5px rgba(0,0,0,0.22)',
       tabSelected: isBlue ? '#2E9BE8' : accent.primaryDark,
       tabPill: withAlpha(isBlue ? '#2E9BE8' : accent.primaryDark, 0.16),
@@ -161,6 +164,7 @@ export function buildPalette(mode: ThemeMode, accentKey: AccentKey): Palette {
     field: '#F0F2F4',
     glass: 'rgba(255,255,255,0.85)',
     glassChat: 'rgba(255,255,255,0.82)',
+    glassField: 'rgba(255,255,255,0.85)',
     glassStroke: 'rgba(0,0,0,0.07)',
     glassShadow: '0px 1px 6px rgba(0,0,0,0.13)',
     tabSelected: isBlue ? '#0D7FCF' : accent.primary,

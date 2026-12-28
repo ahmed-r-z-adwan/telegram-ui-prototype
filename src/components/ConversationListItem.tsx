@@ -110,10 +110,10 @@ export default function ConversationListItem({ conversation, title, avatar, last
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', height: 72, paddingLeft: 11 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 72, paddingLeft: 11 },
   avatar: { marginRight: 11 },
   body: { flex: 1, paddingRight: 14 },
-  topLine: { flexDirection: 'row', alignItems: 'center', height: 22 },
+  topLine: { flexDirection: 'row', alignItems: 'center', minHeight: 22 },
   name: { fontSize: 16.5, fontWeight: '600', flexShrink: 1 },
   mutedIcon: { marginLeft: 4 },
   flex: { flex: 1 },
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   time: { fontSize: 13 },
   chip: { flexDirection: 'row', alignItems: 'center', height: 20, borderRadius: 10, paddingLeft: 8, paddingRight: 5, marginRight: -4 },
   pin: { marginLeft: 3, transform: [{ rotate: '45deg' }] },
-  bottomLine: { flexDirection: 'row', alignItems: 'center', height: 23, marginTop: 3 },
+  bottomLine: { flexDirection: 'row', alignItems: 'center', minHeight: 23, marginTop: 3 },
   preview: { flex: 1, fontSize: 15.5 },
   typing: { fontSize: 15.5 },
   check: { position: 'absolute', right: -3, bottom: -3, width: 23, height: 23, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

@@ -31,14 +31,15 @@ export function useHeaderSpace(extra = 0): number {
 
 interface GlassProps {
   radius: number;
-  /** Chats use a slightly clearer glass than the lists. */
-  tone?: 'list' | 'chat';
+  /** Chats use a slightly clearer glass than the lists; 'field' is for search. */
+  tone?: 'list' | 'chat' | 'field';
   style?: StyleProp<ViewStyle>;
   children?: React.ReactNode;
 }
 
 export function Glass({ radius, tone = 'list', style, children }: GlassProps) {
   const { colors } = useAppearance();
+  const fill = { list: colors.glass, chat: colors.glassChat, field: colors.glassField }[tone];
   const target = useContext(GlassTargetContext);
   return (
     <View style={[{ borderRadius: radius, boxShadow: colors.glassShadow }, style]}>
@@ -55,7 +56,7 @@ export function Glass({ radius, tone = 'list', style, children }: GlassProps) {
         <View
           style={[
             StyleSheet.absoluteFill,
-            { borderRadius: radius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassStroke, backgroundColor: tone === 'chat' ? colors.glassChat : colors.glass },
+            { borderRadius: radius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.glassStroke, backgroundColor: fill },
           ]}
         />
       </View>
@@ -107,8 +108,9 @@ export function GlassScreen({ background, header, overlay, fadeHeight, fadeColor
   return (
     <GlassTargetContext.Provider value={target}>
       <View style={[styles.flex, { backgroundColor: background }]}>
-        <BlurTargetView ref={target} style={[styles.flex, { backgroundColor: background }]}>
-          {children}
+        <BlurTargetView ref={target} style={styles.flex}>
+          {/* The blur ignores the target's own background, so it is a child. */}
+          <View style={[styles.flex, { backgroundColor: background }]}>{children}</View>
         </BlurTargetView>
         {fade > 0 ? <EdgeFade edge="top" height={fade} color={fadeColor ?? background} strength={fadeStrength} /> : null}
         {overlay}

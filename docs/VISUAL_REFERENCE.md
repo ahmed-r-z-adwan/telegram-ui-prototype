@@ -2,99 +2,98 @@
 
 ## Chosen baseline
 
-**Telegram for Android 12.2.0** (build 6289, released 2025-11-17), default **"Blue"** day theme with its default accent, and the default **"Dark Blue"** night theme.
+**Telegram for Android 13.4.6** (source commit `4a0740d`, 2026-12-08): the default day theme and the "Dark Blue" night theme. Every screen of this app follows this one version.
 
-### Why 12.2.0 and not the newest version
+### Why this version
 
-The newest source (13.3.0, 2026-11-29) was checked as well. From **12.4.0 (2026-02-14)** Telegram's default theme uses a **white** app bar with dark text and blue unread badges. Up to and including **12.2.0**, it uses the classic **blue** app bar (`#527DA3`), green outgoing bubbles and green unread badges. This prototype was built in that classic style, so 12.2.0 was chosen and followed throughout. The values below come from that version's own source code, not from memory.
-
-Switching to the 12.4+ white design would change every screen's header, badges and bubbles. It was not done, because no screenshots of the new layout were available to check other layout changes made in that redesign.
+Until 2026-12-27 this project followed version 12.2.0 with its blue app bar and side menu. Newer versions of Telegram look very different: the bars are pieces of floating glass, the side menu became a tab bar at the bottom, and settings and profiles are rounded cards. On 2026-12-28 the student chose to follow the version that people see on their phones today, and the whole design was converted. The 12.2.0 version is still in the git history (tag `v2-ready`).
 
 ## Sources
 
-All sources are the official open-source Telegram for Android repository, read on 2026-12-05:
+1. **The official open-source code** of [Telegram for Android](https://github.com/DrKLO/Telegram/tree/4a0740dc2a41). Colours, sizes and accents were read from it. No code was copied.
 
-| File | Version | What was taken |
-|---|---|---|
-| [`ThemeColors.java`](https://github.com/DrKLO/Telegram/blob/17b771ef9d3ce5b453395047672531a08299b96a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ThemeColors.java) | 12.2.0, commit `17b771e` | Default day colours (used unchanged by the "Blue" theme's default accent) |
-| [`darkblue.attheme`](https://github.com/DrKLO/Telegram/blob/17b771ef9d3ce5b453395047672531a08299b96a/TMessagesProj/src/main/assets/darkblue.attheme) | 12.2.0 | Night colours |
-| [`Theme.java`](https://github.com/DrKLO/Telegram/blob/17b771ef9d3ce5b453395047672531a08299b96a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java) | 12.2.0 | Default theme and accent options, default wallpaper colours, text sizes |
-| [`ActionBar.java`](https://github.com/DrKLO/Telegram/blob/17b771ef9d3ce5b453395047672531a08299b96a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java) | 12.2.0 | App bar title and subtitle sizes |
-| [`DialogCell.java`](https://github.com/DrKLO/Telegram/blob/17b771ef9d3ce5b453395047672531a08299b96a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java) | 12.2.0 | Chat-list row height, avatar size and position |
-| [`SharedConfig.java`](https://github.com/DrKLO/Telegram/blob/17b771ef9d3ce5b453395047672531a08299b96a/TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java) | 12.2.0 | Default message text size and bubble corner radius |
-| `ThemeColors.java`, `bluebubbles.attheme` | 13.3.0 (master, 2026-11-29) | Only to confirm the white app bar change in 12.4.0 |
+| File | What was taken |
+|---|---|
+| `ThemeColors.java`, `day.attheme` | Day colours |
+| `darkblue.attheme` | Night colours |
+| `Theme.java` | Accent presets and the gradients of the outgoing bubbles |
+| `ActionBar.java`, `ChatAvatarContainer.java` | App bar sizes |
+| `DialogCell.java`, `DialogsActivity.java` | Chat list rows, search field, folders |
+| `GlassTabsView.java`, `GlassTabView.java`, `MainTabsActivity.java` | Bottom tab bar |
+| `ChatActivity.java`, `ChatActivityEnterView.java` | Chat layout and message field |
+| `ProfileActivity.java`, `ProfileActionsView.java`, `SettingsActivity.java`, `SharedMediaLayout.java` | Profiles, settings, shared media |
 
-No Telegram screenshots, logos or images were downloaded or copied. The pictures in this project come from the student's own picture sheets (`scripts/import_photos.py`) or are drawn by `scripts/generate_assets.py`.
+2. **Screenshots of Telegram 13.4.6 on the student's own phone.** Distances were measured on them and the finished screens were compared with them. They show real private chats, so they are **not** part of this repository.
+
+No Telegram logo, picture or drawing was copied. The pictures in this project come from the student's own picture sheets (`scripts/import_photos.py`) or are drawn by `scripts/generate_assets.py`.
 
 ## Values used
 
-### Day ("Blue", default accent)
+All colours are in [`src/theme/colors.ts`](../src/theme/colors.ts).
 
-| Element | Telegram 12.2.0 key | Value | Where in this project |
+### Day
+
+| Element | Telegram 13.4.6 key | Value | Name in this project |
 |---|---|---|---|
-| App bar | `actionBarDefault` | `#527DA3` | `colors.ts` → `header` |
-| App bar subtitle | `actionBarDefaultSubtitle` | `#D5E8F7` | `headerSubtext` |
-| Profile header | `avatar_backgroundActionBarBlue` | `#598FBA` | `profileHeader` |
-| Names | `chats_name` | `#222222` | `text` |
-| Preview text | `chats_message` | `#8B8D8F` | `textSecondary` |
-| Preview sender name | `chats_nameMessage` | `#3C7EB0` | `nameMessage` |
-| Unread badge / muted badge | `chats_unreadCounter` / `…Muted` | `#4ECC5E` / `#C6C9CC` | `badge` / `badgeMuted` |
-| Online dot | `chats_onlineCircle` | `#4BCB1C` | `Avatar` |
-| Compose button | `chats_actionBackground` | `#65A9E0` | `fab` |
-| Section headers, links | `windowBackgroundWhiteBlueHeader` | `#3A95D5` | `primary` |
-| Dividers | `divider` | `#D9D9D9` | `separator` |
-| Grey section background | `windowBackgroundGray` | `#F0F0F0` | `sectionBackground` |
-| Bubbles in / out | `chat_inBubble` / `chat_outBubble` | `#FFFFFF` / `#EFFFDE` | `inBubble` / `outBubble` |
-| Time in / out | `chat_inTimeText` / `chat_outTimeText` | `#A1AAB3` / `#70B15C` | `inTime` / `outTime` |
-| Ticks | `chat_outSentCheck(Read)` | `#5DB050` | `checks` |
-| Avatar colours | `avatar_background*` | `#FF845E #FEBB5B #B694F9 #9AD164 #5BCBE3 #5CAFFA #FF8AAC` | `AVATAR_COLORS` |
-| Sender names in groups | `avatar_nameInMessage*` | `#CC5049 #D67722 #955CDB #40A920 #309EBA #368AD1 #C7508B` | `NAME_COLORS` |
-| Default wallpaper | `MotionBackgroundDrawable` defaults | `#DBDDBB #6BA587 #D5D88D #88B884` | `assets/wallpaper_light.jpg` (own doodles) |
-| Accent choices | Blue theme accent options | `#5890C5 #239853 #CE5E82 #7F63C3 #2491AD #D28036` | `ACCENTS` (Blue keeps the untinted default) |
+| Buttons, switches | `radioBackgroundChecked` | `#229AF0` | `button`, `badge` |
+| Links, section titles | `windowBackgroundWhiteBlueHeader` | `#298ACF` | `primary` |
+| Names | `chats_name` | `#1A1D21` | `text` |
+| Grey texts | `windowBackgroundWhiteGrayText` | `#808384` | `textSecondary` |
+| App bar subtitle | `actionBarDefaultSubtitle` | `#79817E` | `headerSubtext` |
+| Grey behind the cards | `windowBackgroundGray` | `#F1F1F3` | `sectionBackground` |
+| Muted badge | `chats_unreadCounterMuted` | `#BEC3C7` | `badgeMuted` |
+| Ticks in the chat list | `chats_sentCheck` | `#46AA36` | `listChecks` |
+| Selected tab | `glass_tabSelectedText` | `#0D7FCF` | `tabSelected` |
+| Outgoing bubble | `chat_outBubble` | `#EFFFDE` | `outBubble` |
+| Time and ticks in it | `chat_outTimeText`, `chat_outSentCheck` | `#70B15C`, `#5DB050` | `outTime`, `checks` |
 
 ### Night ("Dark Blue")
 
+| Element | Key | Value |
+|---|---|---|
+| Background, cards | `windowBackgroundWhite` | `#1D2733` |
+| Behind the cards | `windowBackgroundGray` | `#151E27` |
+| Bubbles in / out | `chat_inBubble` / `chat_outBubble` | `#232E3B` / `#3E618A` |
+| Ticks | `chat_outSentCheck` | `#87C7FF` |
+| Unread / muted badge | `chats_unreadCounter` / `…Muted` | `#64B5EF` / `#3E5263` |
+| Menus | `actionBarDefaultSubmenuBackground` | `#283848` |
+
+### Accents
+
+"Blue" is the default theme with flat green bubbles. Cyan, Green, Violet, Pink and Orange use Telegram's accent presets: the outgoing bubbles share **one gradient that is fixed to the screen**, so a bubble changes its colour while it scrolls (`src/components/BubbleFill.tsx`).
+
+### Sizes (dp)
+
 | Element | Value |
 |---|---|
-| App bar / profile header | `#242D39` / `#212D3B` |
-| Background / sections | `#1D2733` / `#151E27` |
-| Bubbles in / out | `#232E3B` / `#3E618A` |
-| Time out / ticks | `#8FBCDF` / `#87C7FF` |
-| Unread / muted badge | `#64B5EF` / `#3E5263` |
-| Composer background | `#212D3B` |
-| Compose button | `#5FA3DE` |
+| Round header buttons and the title pill | 46 |
+| Avatar in the title pill | 42 |
+| Pinned message pill | 48 high |
+| Message field / its round blue button | 44 / 38 |
+| Bottom tab bar | 328 × 56, 4 inner margin |
+| Chat list row / avatar | 72 / 54 |
+| Bubble corners | 17 |
+| Cards | 12 from the edge, corner radius 18 |
+| Message text | 16 by default, 12 to 24 |
 
-### Sizes
+## Behaviour that follows Telegram
 
-| Element | Telegram 12.2.0 | This project |
-|---|---|---|
-| App bar title | 20 sp, 18 sp with a subtitle; subtitle 14 sp | Same (`ScreenHeader`) |
-| Font weights | Regular and Roboto Medium only | Semi-bold (600) replaced by medium (500) everywhere |
-| Chat-list row | 72 dp high, 54 dp avatar 10 dp from the edge, name at 78 dp | Same |
-| Chat-list time / badge text | 13 sp | Same |
-| Message text | 16 sp default | Same (text-size control 12–24) |
-| Sender name in groups | (2 × 16 + 10) / 3 = 14 sp | Same |
-| Message time | 12 sp | Same |
-| Date pill text | 16 − 2 = 14 sp | Same |
-| Bubble corner radius | 17 dp | Same |
+- Content scrolls behind blurred glass and melts into the background at the edges.
+- The title row of the chat list folds away while scrolling. The search field and the folders stay.
+- The bottom tab bar can be tapped, or its marker can be dragged to another tab.
+- The profile photo opens to full width with a tap, and shrinks into the camera hole while scrolling.
+- Curved bubble tails, swipe left to reply, message menu with a reaction bar, double-tap reaction.
+- Hold the microphone to record, slide to cancel. Circular theme change. Photo viewer that grows out of the thumbnail.
 
-## Behaviour added on 2026-12-26
-
-These follow how Telegram for Android behaves. They were written from general knowledge of the app, not from its source code, so timings and curves are approximations:
-
-- curved bubble tails and tighter corners between bubbles of the same sender;
-- swipe left to reply, message menu with a reaction bar, double-tap reaction, pinned message bar;
-- the composer swaps paper clip and microphone for the send button; hold to record, slide to cancel;
-- folder tabs whose underline follows the finger, selection mode in the chat list, drafts;
-- profile header that folds into the app bar, avatar that opens as a full-width photo;
-- circular theme change, photo viewer that grows out of the thumbnail, number pad on the sign-in screens.
+Timings and curves were written for this project, so they are close to Telegram's but not identical.
 
 ## Known differences that remain
 
-- No archive row or stories. The folders are fixed.
-- Tapping a message opens the menu and so does a long press; in Telegram a long press starts selecting messages.
-- Seven quick reactions; no stickers, GIFs or custom emoji.
-- Accents other than Blue tint only the app bar, buttons and outgoing bubbles. Telegram also changes the wallpaper for them.
-- Avatars, wallpaper doodles, the logo and the Welcome drawings are not Telegram's own. The Welcome texts are written for this prototype.
+- No calls, stories, archive, QR code, topics, stickers or GIFs. The folders are fixed.
+- Settings shows only the sections that work in this prototype.
+- Tapping a message opens its menu and so does a long press. In Telegram a long press starts selecting messages.
+- Seven quick reactions.
+- Accents change the colours of the interface and the bubbles, not the wallpaper.
+- Avatars, wallpaper drawings, the logo and the Welcome drawings are not Telegram's own. The Welcome texts were written for this prototype.
 - Icons are Ionicons and Material Community Icons, not Telegram's own set.
-- Comparison was made with the source values and with emulator screenshots of this app. No Telegram screenshots were available, so the layout of each screen could not be compared picture by picture.
+- The glass is a normal blur. Telegram's newest glass also bends the light at its edges.

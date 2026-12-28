@@ -16,9 +16,10 @@ Use this to record the video. **Record and narrate it yourself, in your own voic
 2. **Phone Number (02):** tap the country row, choose another country (the code changes), then choose **United States** again. Tap → with an empty or short number to show the error, then enter `2025550123` and tap →.
 3. **Verification (03):** the number you typed is shown. Type `11111` to show the error, then `12345`.
 4. **Chat List (04):** show the pinned chats (Emma, CS301), unread badges (Liam, Campus News), muted chats (Mobile Dev Team, grey badge), and the green online dots (Emma, Mia). Swipe left to the folders (Personal, Groups, Channels) and back. Long-press **Liam Carter** to show the selection bar, then close it with ✕.
-5. **Search (05):** tap 🔍, type `campus` (Chats and Messages sections, the match is highlighted), then `zzz` (empty state). Clear it, type `campus` again and open the result.
-6. **Contacts (06):** go back, tap ☰ → **Contacts**, scroll the A–Z list, and tap a contact to open the chat.
-7. **New Message (07):** go back to the list and tap the ✏️ button. Show New Group, New Channel and the contacts.
+   Scroll the list a little: the title row folds away and the chats pass behind the glass.
+5. **Search (05):** tap **Search Chats**, type `campus` (Chats and Messages sections, the match is highlighted), then `zzz` (empty state). Clear it, type `campus` again and open the result.
+6. **Contacts (06):** go back and tap **Contacts** in the bar at the bottom. Scroll the A–Z list, and tap a contact to open the chat.
+7. **New Message (07):** go back to the list and tap the blue button above the bar. Show New Group, New Channel and the contacts.
 
 ## Part 2 — Private conversations (screens 08–11)
 
@@ -26,35 +27,35 @@ Use this to record the video. **Record and narrate it yourself, in your own voic
 2. Type a message, e.g. *Hello Emma*, and send it. It appears at the bottom with ✓, which turns into ✓✓. The header shows **typing** and Emma answers. Go back: the chat list shows the latest message. Open the chat again: everything is still there.
    - **Best moments to show:** swipe a message to the left to reply to it, tap a message and choose a reaction, hold 🎤 for two seconds to send a voice message, tap 📎 and send two photos, send a single 😍 (it is drawn large).
    - Start the slide-to-cancel after holding 🎤 for a moment. A quick swipe from the screen edge is Android's back gesture.
-3. Tap the name in the header → **Contact Profile (09)**. Show the phone, username and bio. Scroll up so the header folds into the app bar. Tap the avatar to open the photo, and Back to close it. Toggle **Notifications** off and on.
-4. Tap **Shared Media (10)**. Switch between Media, Files and Links.
+3. Tap the name in the header → **Contact Profile (09)**. Show the phone, username and bio. Tap the photo to open it to full width, and Back to close it. Scroll up: the photo shrinks into the camera hole. Tap **Mute** and then **Unmute**.
+4. Tap **Media** to open **Shared Media (10)**. Switch between Media, Files and Links.
 5. Tap a photo → **Media Viewer (11)**. Swipe left and right: the sender, date, caption and "n of m" change. Double-tap to zoom in and out, then drag the photo down to close it.
 
 ## Part 3 — Groups and channels (screens 12–18)
 
-1. From the chat list tap ✏️ → **New Group** → **Select Members (14)**. Show that the arrow is grey with nobody selected. Select 2–3 contacts (the count and chips update), deselect one, then tap →.
+1. From the chat list tap the blue button → **New Group** → **Select Members (14)**. Show that the arrow is grey with nobody selected. Select 2–3 contacts (the count and chips update), deselect one, then tap →.
 2. **Group Details (15):** tap ✓ with an empty name to show the error. Type a name, e.g. *Physics Lab*, and tap ✓.
 3. **Group Chat (12):** your new group opens with the "You created the group" notice. Send a message. Tap the header → **Group Information (13)**: name, member count, members, and the owner label.
 4. Go back to the list (the new group is there) and open **CS301 Study Group**. Tap the **Pinned Message** bar. Show the coloured sender names, avatars and date separators. Open its info, then its Shared Media.
-5. Tap ☰ → **New Channel (18)**. Tap **Create Channel** with no name to show the error. Enter a name and a description, then tap **Create Channel**.
-6. **Channel Feed (16):** the demo text and photo posts, views and times. Tap 👍 to add a reaction and tap it again to remove it. Tap the header → **Channel Information (17)**: description, link, subscribers, the notification switch, and **Open Channel Feed**.
-7. Optional: open **Campus News** to show an existing channel and its MUTE bar.
+5. In the chat list tap ⋮ → **New Channel (18)**. Tap **Create Channel** with no name to show the error. Enter a name and a description, then tap **Create Channel**.
+6. **Channel Feed (16):** the demo text and photo posts, views and times. Tap 👍 to add a reaction and tap it again to remove it. Tap the header → **Channel Information (17)**: description, link, subscribers, the **Mute** button, and **Open Feed**.
+7. Optional: open **Campus News** to show an existing channel and its Mute button. The round arrow beside a post shares it to another chat.
 
 ## Part 4 — Appearance (screens 19–20)
 
-1. Tap ☰ → **Settings (19)**. Show the avatar, name, the phone number you typed at sign-in, the username and the sections.
+1. Tap **Settings (19)** in the bottom bar. You can also drag the marker of the bar from tab to tab. Show the avatar, name, the phone number you typed at sign-in, the username and the sections.
 2. Tap **Chat Appearance (20)**.
 3. Tap **Night**: the new theme spreads from your finger and the preview changes immediately. Tap **Day**.
-4. Tap several **accent colours**: the app bar, ticks and outgoing bubble change in the preview.
+4. Tap several **accent colours**, for example violet: the outgoing bubble gets a gradient, and buttons and titles change.
 5. Tap text-size dots from 12 to 24: the preview text resizes.
-6. Go back and open any chat to show the settings applied to real chats.
+6. Go back and open the Emma chat with the violet accent. Scroll slowly: the gradient stays on the screen, so the bubbles change their colour. Then set the accent back to blue.
 
 ## Part 5 — Code and AI
 
 1. Open `src/components/MessageBubble.tsx` and use the explanation below.
 2. Show where it is reused: `src/components/ChatView.tsx` (search for `<MessageBubble`) and `src/screens/ChatAppearanceScreen.tsx` (the preview).
 3. Open `docs/AI_USAGE.md`: the master prompt, the `MessageBubble` prompt with its original output (`docs/ai-evidence/MessageBubble.original.tsx.txt`), and the diff of later changes.
-4. Explain honestly which changes were made by the AI and which, if any, by you (section 5 of AI_USAGE.md).
+4. Explain honestly which changes were made by the AI and which, if any, by you (section 6 of AI_USAGE.md).
 
 ## Checklist: all 20 screens in the recording
 

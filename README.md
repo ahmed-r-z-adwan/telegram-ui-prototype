@@ -6,7 +6,13 @@ A university course project that recreates **20 screens of Telegram for Android*
 
 ## Visual reference
 
-**Telegram for Android 12.2.0**, default "Blue" day theme and "Dark Blue" night theme. Colours, text sizes, the bubble radius, the default wallpaper colours and the accent options were read from that version's official open-source code (for example: app bar `#527DA3`, outgoing bubble `#EFFFDE`, unread badge `#4ECC5E`, 54 dp avatars in 72 dp rows, 17 dp bubble corners). Sources, the reason for this version and all values are in [docs/VISUAL_REFERENCE.md](docs/VISUAL_REFERENCE.md). No Telegram screenshots were available, so screens were not compared picture by picture. Emulator screenshots of this app are in [docs/screenshots/](docs/screenshots/).
+**Telegram for Android 13.4.6**, default day theme and "Dark Blue" night theme: floating glass bars, a bottom tab bar, rounded cards and gradient bubbles. Colours and sizes were read from that version's official open-source code and compared with the app on a phone. Sources, the reason for this version and all values are in [docs/VISUAL_REFERENCE.md](docs/VISUAL_REFERENCE.md).
+
+| Chat list | Private chat | Violet accent | Profile | Night |
+|---|---|---|---|---|
+| ![Chat list](docs/screenshots/04-chat-list.png) | ![Private chat](docs/screenshots/08-private-chat.png) | ![Gradient bubbles](docs/screenshots/08c-private-chat-violet.png) | ![Contact photo](docs/screenshots/09b-contact-photo.png) | ![Night theme](docs/screenshots/04d-chat-list-night.png) |
+
+All pictures are emulator screenshots of this app. The rest are in [docs/screenshots/](docs/screenshots/).
 
 ## Technology
 
@@ -14,25 +20,27 @@ A university course project that recreates **20 screens of Telegram for Android*
 |---|---|
 | Framework | React Native 0.88 with Expo SDK 58 (runs in Expo Go) |
 | Language | TypeScript (strict) |
-| Navigation | React Navigation 7, native stack |
+| Navigation | React Navigation 7: native stack, with bottom tabs for the four main screens |
 | State | React Context + `useReducer` (app data) and Context + `useState` (appearance) |
 | Persistence | `@react-native-async-storage/async-storage` |
 | Styling | `StyleSheet`, theme palette in `src/theme/colors.ts` |
 | Animation and gestures | Reanimated 4, Gesture Handler 3 (all included in Expo Go) |
+| Glass and gradients | `expo-blur`, `expo-linear-gradient` (included in Expo Go) |
 | Icons | `@expo/vector-icons` (Ionicons and Material Community Icons) |
 | Tests | Node's built-in test runner (`node --test`), no extra dependency |
 
 ## Features
 
 - Simulated sign-in with a country picker, phone validation and the fixed code **12345**.
-- Chat list with pinned, unread and muted chats, drafts, swipeable folders (All, Personal, Groups, Channels), a side menu, search and a compose button. Long-press a chat to pin, mute, mark or delete one or several.
+- Chat list with pinned, unread and muted chats, drafts, swipeable folders (All, Personal, Groups, Channels), search, a menu and a compose button. Long-press a chat to pin, mute, mark or delete one or several.
+- A floating glass tab bar: Chats, Contacts, Settings and My Profile. Tap a tab or drag the marker.
 - Private and group chats: bubbles with tails, date separators, read ticks, sender names and colours, a pinned message, and a composer with an emoji keyboard, photos and simulated voice messages. Sent messages are saved.
 - Message actions: swipe left to reply, tap for the menu (react, reply, copy, forward, pin, edit, delete), double-tap for a heart.
 - **Simulated replies:** contacts show "typing" and answer. They can be switched off in Settings → Simulated Replies.
-- Profiles that fold into the app bar while scrolling and open the avatar as a full-width photo, with notification switches and shared media (Media, Files, Links).
+- Profiles whose photo shrinks into the camera hole while scrolling and opens to full width with a tap, with action buttons (message, mute, media) and shared media (Media, Files, Links).
 - A media viewer that grows out of the tapped photo, with paging, pinch and double-tap zoom, and drag to close.
-- Create groups (choose members, name) and channels (name, description, demo posts), with reactions.
-- Day and Night themes, 6 accent colours and message text size from 12 to 24 pt, applied everywhere and saved. Changing the theme uses Telegram's circular animation.
+- Create groups (choose members, name) and channels (name, description, demo posts), with reactions. Channel posts can be shared to a chat.
+- Day and Night themes, 6 accent colours (five with gradient bubbles) and message text size from 12 to 24 pt, applied everywhere and saved. Changing the theme uses Telegram's circular animation.
 - Reset Demo Data and Log Out, so the full sign-in flow can always be shown again.
 
 ## The 20 screens
@@ -49,6 +57,8 @@ A university course project that recreates **20 screens of Telegram for Android*
 | 08 | Private Chat | 18 | New Channel |
 | 09 | Contact Profile | 19 | Settings |
 | 10 | Shared Media | 20 | Chat Appearance |
+
+My Profile, the fourth tab, is an extra screen.
 
 Each screen's file and its checked requirements are listed in [REQUIREMENTS.md](REQUIREMENTS.md).
 
@@ -111,16 +121,18 @@ The app works offline after this. Only `npm install` and the first Expo Go downl
 ```
 App.tsx                 providers + wait for saved data
 src/
-  navigation/           AppNavigator (sign-in stack vs main stack), route param types
-  screens/              the 20 screens, one file each
+  navigation/           AppNavigator (sign-in stack vs main stack), MainTabs,
+                        route param types
+  screens/              the 20 screens and My Profile, one file each
   components/           reusable UI: MessageBubble, ChatView, ScreenHeader, Avatar,
                         ConversationListItem, ContactListItem, MessageComposer,
                         DateSeparator, SearchInput, SettingsRow, MediaGrid,
-                        ChannelPost, PrimaryButton, FloatingActionButton, SideMenu,
+                        ChannelPost, PrimaryButton, FloatingActionButton,
+                        Glass (blurred bars), ChatFrame, MainTabBar, BubbleFill,
                         TabPager, PopupMenu, BottomSheet, SwipeToReply, EmojiPanel,
                         ProfileHeader (collapsing), ZoomableImage, NumberPad, ...
   context/              AppDataContext + appReducer, AppearanceContext,
-                        ChatSimulatorContext (typing and answers),
+                        ChatSimulatorContext (typing and answers), TabBarContext,
                         ThemeRevealContext (theme animation), DialogContext
   hooks/                useConversationNavigation, useChatMenu
   data/                 seed data, countries, image registry
@@ -156,7 +168,7 @@ npm run lint
 npx expo-doctor
 ```
 
-On 2026-12-27 all four passed: 29/29 tests, no TypeScript errors, no ESLint errors, and 20/20 Expo Doctor checks. The independent audit, with PASS / FAIL / UNVERIFIED for every requirement, is in [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md).
+On 2026-12-28 all four passed: 29/29 tests, no TypeScript errors, no ESLint errors, and 20/20 Expo Doctor checks. The independent audit, with PASS / FAIL / UNVERIFIED for every requirement, is in [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md).
 
 ## Assets
 
@@ -169,7 +181,7 @@ The nine portraits, the ten shared photos and the line art of the chat wallpaper
 - The attachment sheet offers the ten bundled pictures, not the phone's gallery.
 - Answers come from a small fixed list (`src/utils/replies.ts`), not from an AI.
 - Group and channel photos cannot be changed. New ones get coloured initials.
-- New channels start with 1 subscriber and two demo posts. Seeded channels are read-only (MUTE bar), like a subscriber's view.
+- New channels start with 1 subscriber and two demo posts. Seeded channels are read-only (Mute button), like a subscriber's view.
 - "Read" ticks are simulated about one second after sending.
-- Colours and sizes come from the Telegram 12.2.0 source code, not from screenshots. Telegram 12.4 and newer use a white app bar by default; this prototype follows 12.2.0.
+- The remaining differences from Telegram 13.4.6 are listed at the end of `docs/VISUAL_REFERENCE.md`.
 - Tested on an Android emulator (Pixel 8 Pro, Android 16 image) in Expo Go, also at 360 dp width with the system font at 130%. iOS and physical phones were not tested.

@@ -38,18 +38,16 @@ The full master prompt, copied verbatim, is in [`ai-evidence/master-prompt.md`](
 
 ## 4. Comparison with the Telegram Android reference
 
-**Reference used.** Telegram for Android **12.2.0**, default "Blue" day and "Dark Blue" night themes. At first the AI used colour values from its own knowledge. In a later visual pass the same day, it read the values from Telegram's official open-source code for 12.2.0 and corrected the differences. Sources and values: [`VISUAL_REFERENCE.md`](VISUAL_REFERENCE.md). Corrections: [`FINAL_AUDIT.md`](FINAL_AUDIT.md) section 5.
-
-**What was not available.** No reference screenshots were provided in the project, and the AI did **not** open or download any Telegram screenshots. The match below is judged from emulator screenshots of this app against the source values.
+**Reference used.** Telegram for Android **13.4.6**, default day and "Dark Blue" night themes. The first versions of this project followed 12.2.0; the design was converted on 2026-12-28 (section 5). The AI read colours and sizes from Telegram's official open-source code, measured distances on screenshots of the student's own phone, and compared the finished screens with them. Those screenshots show real chats and are not in this repository. Sources and values: [`VISUAL_REFERENCE.md`](VISUAL_REFERENCE.md).
 
 | Area | Result in this prototype | Difference from real Telegram |
 |---|---|---|
-| Chat list | Blue app bar, hamburger + search, 54 dp avatars, bold names, grey preview, time, green unread / grey muted badges, pin icon, pencil FAB | Avatars are original illustrations; no archive or folders tabs |
-| Chats | Doodle wallpaper, white incoming and light-green outgoing bubbles with tail corner, time + ticks inside the bubble, date pills | Wallpaper doodles are not Telegram's; the gradient colours are |
-| Groups | Coloured sender names, avatar at the end of each run, service message "You created the group", replies, forwards, pinned message | No topics or admin tools |
-| Channels | Wide posts with channel name, photo, view counter, reaction chips, MUTE bar | Channel posts offer 👍 ❤️ 🔥 |
-| Profiles and settings | Coloured header with large avatar, round action button on the edge, sectioned info rows, switches | Folding header and full-width photo are approximations of Telegram's motion |
-| Night theme | "Dark Blue" palette (`#1D2733`, `#242D39`, bubbles `#232E3B` / `#3E618A`) | Values from the 12.2.0 source |
+| Main screens | Floating glass tab bar with a marker that can be dragged; chat list with search pill and folder capsule | No calls or stories; the folders are fixed |
+| Chats | Doodle wallpaper, glass header, glass message field with a round blue button, bubbles with tails, gradient bubbles for five accents | Wallpaper drawings are not Telegram's; the glass is a normal blur |
+| Groups | Coloured sender names, avatar at the end of each run, service messages, replies, forwards, pinned message pill | No topics or admin tools |
+| Channels | Wide posts with photo, view counter, reactions and a share button; Mute pill at the bottom | Channel posts offer 👍 ❤️ 🔥 |
+| Profiles and settings | Centred photo that shrinks while scrolling or opens to full width, action buttons, rounded cards, coloured setting icons | Fewer sections, because only working ones are shown |
+| Night theme | "Dark Blue" values from the source | — |
 
 Emulator screenshots of every screen are in [`screenshots/`](screenshots/).
 
@@ -91,9 +89,28 @@ Emulator screenshots of every screen are in [`screenshots/`](screenshots/).
 | Very fast taps on the sign-in number pad lost digits, because each tap added to the last value that had been drawn | Each tap now adds to the latest value (`PhoneNumberScreen.tsx`, `VerificationScreen.tsx`) |
 | Counters from 1,000 to 9,999 were not shortened, and larger ones were rounded | Same rule as `LocaleController.formatShortNumber` in Telegram 12.2.0: 2930 is "2.9K" (`format.ts`, unit test) |
 
+### Fourth session (2026-12-28): the current Telegram design
+
+| Item | Value |
+|---|---|
+| Tool and model | Claude Code, Claude Opus 5.6 (`claude-opus-5-6`) |
+| Request | The student compared the app with Telegram on his phone, saw that the reference version was old, and decided to convert the whole design to the current one. |
+| Who wrote the code | The AI wrote and tested it. New files: `Glass.tsx`, `ChatFrame.tsx`, `BubbleFill.tsx`, `MainTabBar.tsx`, `MainTabs.tsx`, `MyProfileScreen.tsx` and others. The side menu was removed. |
+| New packages | `expo-blur`, `expo-linear-gradient`, `@react-navigation/bottom-tabs` |
+
+`MessageBubble` gained the gradient background. The comparison with the first AI output is in [`ai-evidence/MessageBubble.v3.diff`](ai-evidence/MessageBubble.v3.diff).
+
+| Problem found on the emulator | Fix |
+|---|---|
+| The circular theme animation was no longer visible: repainting all views took longer than the animation | The circle now waits until two frames in a row are on time (`ThemeRevealContext.tsx`) |
+| At night the glass looked too light, because the blur ignores the background colour of its own target | The background is now a child of the blur target (`Glass.tsx`) |
+| The wallpaper ended above the navigation bar, because the window height leaves out the system bars | It now has the size of the whole screen (`ChatWallpaper.tsx`) |
+| Titles were not centred next to the back button | The title layer covers the whole bar and keeps the same space on both sides (`ScreenHeader.tsx`) |
+| With large system text, letters such as "y" were cut in the chat list | Lines and rows have a minimum height instead of a fixed one (`ConversationListItem.tsx`) |
+
 ## 6. Changes made by the student
 
-On 2026-12-27 the student supplied the picture sheets in `scripts/photo-sheets/`. Every code change listed above was made by the AI. If you change anything before you submit, add a row here, and mention it in the video:
+On 2026-12-27 the student supplied the picture sheets in `scripts/photo-sheets/`, and on 2026-12-28 chose the new reference version. Every code change listed above was made by the AI. If you change anything before you submit, add a row here, and mention it in the video:
 
 | Date | File | What you changed and why |
 |---|---|---|

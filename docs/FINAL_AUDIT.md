@@ -1,5 +1,18 @@
 # Final Audit
 
+> **Update, 2026-12-27.** The drawn portraits, photos and wallpaper were replaced with the student's picture sheets, and three defects were fixed (wallpaper size, lost digits on fast typing, counter format; see `AI_USAGE.md` section 5). Checked on the same emulator from Reset Demo Data: sign-in, chat list, selection, side menu, search, contacts, new message, private and group chat, message menu, profile, shared media, viewer, group and channel information, channel feed, member picker, group form, settings and chat appearance, with Night mode on five screens. New Channel, the Welcome screen and the 360 dp layout were not opened again for screenshots; their layout code did not change. TypeScript 0 errors, ESLint 0 problems, unit tests 29/29, Expo Doctor 20/20.
+> The enlarged photos are slightly soft in the full-screen viewer, because each source picture is only about 233 × 187 pixels.
+
+> **Update, 2026-12-26.** After the second development session the app was checked again on the same emulator, starting from Reset Demo Data:
+>
+> - All 20 screens were opened in one clean run without an error in the log. The screenshots in `docs/screenshots/` are from that run.
+> - TypeScript 0 errors, ESLint 0 problems, unit tests **29/29**, Expo Doctor **20/20**.
+> - The theme change, profile folding and photo opening were recorded and inspected frame by frame.
+> - 360 dp width with the system font at 130% was checked on the chat list, group chat, message menu, group information, member picker and group details (previously UNVERIFIED).
+> - Still UNVERIFIED: a physical phone, iOS, and a picture-by-picture comparison with Telegram.
+>
+> The sections below are the audit of 2026-12-05. Screenshot names in them refer to the older pictures, which are in the git history. Where they say that something is missing (replies, voice messages, collapsing header, GitHub repository), it has been added since.
+
 Independent QA and visual audit of the Telegram UI Prototype, done on 2026-12-05 by the AI (Claude Opus 5.5 in Claude Code). The authoritative requirements are the instructor's assignment in [`ASSIGNMENT.md`](../ASSIGNMENT.md) (course MOBC4307-647, due 31 December 2026). Earlier checklists were not trusted. Each item was re-checked in the source code, by automated checks, or on the emulator.
 
 ## Status key

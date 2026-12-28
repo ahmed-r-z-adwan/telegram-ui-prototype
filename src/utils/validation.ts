@@ -21,15 +21,18 @@ export function validatePhone(nationalNumber: string, rule: PhoneRule): string |
   return null;
 }
 
-/** "+1" + "2025550123" -> "+1 2025550123" */
 /**
  * "+1" + "2025550123" -> "+1 2025550123".
  * With a pattern such as "202 555 0123" the digits are grouped the same way,
  * as Telegram shows numbers: "+1 202 555 0123". Extra digits join the last group.
  */
 export function formatFullPhone(dialCode: string, nationalNumber: string, pattern?: string): string {
-  const digits = onlyDigits(nationalNumber);
-  if (!pattern) return `${dialCode} ${digits}`;
+  return `${dialCode} ${pattern ? groupDigits(nationalNumber, pattern) : onlyDigits(nationalNumber)}`;
+}
+
+/** Groups digits like the pattern, also while typing: "20255" -> "202 55". */
+export function groupDigits(value: string, pattern: string): string {
+  const digits = onlyDigits(value);
   const sizes = pattern.split(' ').map((g) => onlyDigits(g).length).filter((n) => n > 0);
   const groups: string[] = [];
   let pos = 0;
@@ -40,7 +43,7 @@ export function formatFullPhone(dialCode: string, nationalNumber: string, patter
     pos = end;
   });
   if (pos < digits.length) groups.push(digits.slice(pos));
-  return `${dialCode} ${groups.join(' ')}`;
+  return groups.join(' ');
 }
 
 /** The prototype accepts exactly one fixed demo code. */

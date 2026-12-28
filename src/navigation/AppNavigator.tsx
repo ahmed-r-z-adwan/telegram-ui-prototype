@@ -45,10 +45,10 @@ export default function AppNavigator() {
     colors: { ...base.colors, primary: colors.primary, background: colors.background, card: colors.header, text: colors.text },
   };
 
-  // Welcome screen has a white background, so it needs dark status-bar icons.
   return (
     <NavigationContainer theme={navTheme}>
-      <StatusBar style={!signedIn && colors.mode === 'light' ? 'dark' : 'light'} />
+      {/* Every screen has a coloured app bar; Welcome sets its own style. */}
+      <StatusBar style="light" />
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
         {signedIn ? (
           <>
@@ -59,7 +59,7 @@ export default function AppNavigator() {
             <Stack.Screen name="PrivateChat" component={PrivateChatScreen} />
             <Stack.Screen name="ContactProfile" component={ContactProfileScreen} />
             <Stack.Screen name="SharedMedia" component={SharedMediaScreen} />
-            <Stack.Screen name="MediaViewer" component={MediaViewerScreen} options={{ animation: 'fade' }} />
+            <Stack.Screen name="MediaViewer" component={MediaViewerScreen} options={{ presentation: 'transparentModal', animation: 'none' }} />
             <Stack.Screen name="GroupChat" component={GroupChatScreen} />
             <Stack.Screen name="GroupInfo" component={GroupInfoScreen} />
             <Stack.Screen name="SelectMembers" component={SelectMembersScreen} />

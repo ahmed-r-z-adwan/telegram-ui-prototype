@@ -1,0 +1,348 @@
+diff --git a/docs/ai-evidence/MessageBubble.original.tsx.txt b/src/components/MessageBubble.tsx
+index fe19069..3781804 100644
+--- a/docs/ai-evidence/MessageBubble.original.tsx.txt
++++ b/src/components/MessageBubble.tsx
+@@ -5,17 +5,39 @@
+  * Chat Appearance preview. Props decide what is shown:
+  *   - isOutgoing      -> right side, accent-tinted bubble, read ticks
+  *   - senderName      -> coloured name line (only used in groups)
+- *   - image           -> optional photo above the text
++ *   - reply           -> quote of the message being answered
++ *   - image / voice   -> optional photo above the text, or a voice message
++ *   - reactions       -> emoji pills under the text
+  *   - status          -> one tick (sent) or two ticks (read)
+  * Colours and text size come from the shared appearance settings.
+  */
+ import { Ionicons } from '@expo/vector-icons';
+ import React from 'react';
+-import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
++import {
++  GestureResponderEvent,
++  Image,
++  ImageSourcePropType,
++  Pressable,
++  StyleSheet,
++  Text,
++  useWindowDimensions,
++  View,
++} from 'react-native';
+ 
+ import { useAppearance } from '../context/AppearanceContext';
+-import type { MessageStatus } from '../models/types';
++import type { MessageStatus, Reaction, VoiceNote } from '../models/types';
++import { emojiOnlyCount } from '../utils/emoji';
+ import { formatTime } from '../utils/format';
++import BubbleTail from './BubbleTail';
++import ReactionChips from './ReactionChips';
++import VoiceNoteView from './VoiceNoteView';
++
++export interface ReplyPreview {
++  name: string;
++  text: string;
++  /** Name colour of the quoted sender. */
++  color?: string;
++}
+ 
+ export interface MessageBubbleProps {
+   text: string;
+@@ -28,11 +50,24 @@ export interface MessageBubbleProps {
+   senderName?: string;
+   senderColor?: string;
+   image?: ImageSourcePropType;
+-  onImagePress?: () => void;
+-  /** Draw the small "tail" corner (last bubble of a run). */
++  onImagePress?: (event: GestureResponderEvent) => void;
++  voice?: VoiceNote;
++  reply?: ReplyPreview;
++  onReplyPress?: () => void;
++  forwardedFrom?: string;
++  isEdited?: boolean;
++  reactions?: Reaction[];
++  onReactionPress?: (emoji: string) => void;
++  /** Draw the curved tail (last bubble of a run). */
+   showTail?: boolean;
++  /** The previous bubble has the same sender, so the corner between them is tighter. */
++  joinsPrevious?: boolean;
++  onPress?: (event: GestureResponderEvent) => void;
++  onLongPress?: (event: GestureResponderEvent) => void;
+ }
+ 
++const EMOJI_SIZES = [0, 76, 60, 48];
++
+ export default function MessageBubble({
+   text,
+   date,
+@@ -42,107 +77,197 @@ export default function MessageBubble({
+   senderColor,
+   image,
+   onImagePress,
++  voice,
++  reply,
++  onReplyPress,
++  forwardedFrom,
++  isEdited,
++  reactions,
++  onReactionPress,
+   showTail = true,
++  joinsPrevious = false,
++  onPress,
++  onLongPress,
+ }: MessageBubbleProps) {
+   const { colors, settings } = useAppearance();
++  const { width } = useWindowDimensions();
+ 
+   const bubbleColor = isOutgoing ? colors.outBubble : colors.inBubble;
+   const textColor = isOutgoing ? colors.outBubbleText : colors.inBubbleText;
+   const timeColor = isOutgoing ? colors.outTime : colors.inTime;
++  const accent = isOutgoing ? colors.outAccent : colors.primary;
++  // Text and icons drawn on top of the accent (the night accent is light).
++  const onAccent = isOutgoing && colors.mode === 'dark' ? colors.outBubble : '#FFFFFF';
++
++  const photoOnly = !!image && !text;
++  const bigEmoji = image || reply || forwardedFrom ? 0 : emojiOnlyCount(text);
++  const hasReactions = !!reactions && reactions.length > 0;
++  // Photos and big emoji put the time on a small dark pill.
++  const floatingTime = photoOnly || bigEmoji > 0;
++  const photoWidth = Math.min(width * 0.7, 320);
++
++  // Time, "edited" and ticks. Used in three places, so it is built once.
++  const meta = (
++    <View style={[styles.meta, floatingTime ? styles.metaFloating : null]}>
++      {isEdited ? <Text style={[styles.time, { color: floatingTime ? '#FFFFFF' : timeColor }]}>edited </Text> : null}
++      <Text style={[styles.time, { color: floatingTime ? '#FFFFFF' : timeColor }]}>{formatTime(date)}</Text>
++      {isOutgoing && status ? (
++        <Ionicons
++          name={status === 'read' ? 'checkmark-done' : 'checkmark'}
++          size={16}
++          color={floatingTime ? '#FFFFFF' : colors.checks}
++          style={styles.tick}
++          accessibilityLabel={status === 'read' ? 'Read' : 'Sent'}
++        />
++      ) : null}
++    </View>
++  );
++
++  // Telegram shows messages made only of emoji large and without a bubble.
++  if (bigEmoji > 0) {
++    return (
++      <View style={[styles.row, isOutgoing ? styles.rowOut : styles.rowIn]}>
++        <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={300} style={isOutgoing ? styles.alignEnd : styles.alignStart}>
++          <Text style={{ fontSize: EMOJI_SIZES[bigEmoji], lineHeight: EMOJI_SIZES[bigEmoji] * 1.25 }}>{text}</Text>
++          {meta}
++          {hasReactions ? (
++            <View style={styles.reactionsBelow}>
++              <ReactionChips reactions={reactions} color={colors.primary} onPress={onReactionPress} />
++            </View>
++          ) : null}
++        </Pressable>
++      </View>
++    );
++  }
++
++  const nearCorner = isOutgoing
++    ? { borderTopRightRadius: joinsPrevious ? 6 : 17, borderBottomRightRadius: photoOnly ? 17 : showTail ? 0 : 6 }
++    : { borderTopLeftRadius: joinsPrevious ? 6 : 17, borderBottomLeftRadius: photoOnly ? 17 : showTail ? 0 : 6 };
+ 
+   return (
+     <View style={[styles.row, isOutgoing ? styles.rowOut : styles.rowIn]}>
+-      <View
+-        style={[
+-          styles.bubble,
+-          { backgroundColor: bubbleColor },
+-          image ? styles.bubbleWithImage : null,
+-          // The tail corner is the bottom corner nearest to the sender.
+-          showTail && (isOutgoing ? styles.tailOut : styles.tailIn),
+-        ]}
+-      >
+-        {/* Sender name: only for incoming group messages */}
+-        {senderName && !isOutgoing ? (
+-          <Text style={[styles.sender, { color: senderColor ?? colors.primary }, image ? styles.padded : null]}>
+-            {senderName}
+-          </Text>
+-        ) : null}
+-
+-        {/* Optional photo */}
+-        {image ? (
+-          <Pressable onPress={onImagePress} accessibilityRole="imagebutton" accessibilityLabel="Open photo">
+-            <Image source={image} style={styles.image} resizeMode="cover" />
+-          </Pressable>
+-        ) : null}
+-
+-        {/* Text + time/ticks footer */}
+-        <View style={[styles.content, image ? styles.padded : null]}>
+-          {text ? (
+-            <Text style={[styles.text, { color: textColor, fontSize: settings.textSize, lineHeight: settings.textSize * 1.3 }]}>
+-              {text}
+-              {/* invisible spacer so the time never overlaps the last line */}
+-              <Text style={styles.spacer}>{isOutgoing ? '             ' : '         '}</Text>
++      <View style={styles.wrap}>
++        {showTail && !photoOnly ? <BubbleTail color={bubbleColor} side={isOutgoing ? 'right' : 'left'} /> : null}
++        <Pressable
++          onPress={onPress}
++          onLongPress={onLongPress}
++          delayLongPress={300}
++          disabled={!onPress && !onLongPress}
++          style={[styles.bubble, nearCorner, { backgroundColor: bubbleColor }, image ? [styles.bubbleWithImage, { width: photoWidth }] : null]}
++        >
++          {/* Sender name: only for incoming group messages */}
++          {senderName && !isOutgoing ? (
++            <Text style={[styles.sender, { color: senderColor ?? colors.primary }, image ? styles.padded : null]} numberOfLines={1}>
++              {senderName}
++            </Text>
++          ) : null}
++
++          {forwardedFrom ? (
++            <Text style={[styles.forwarded, { color: accent }, image ? styles.padded : null]} numberOfLines={2}>
++              Forwarded from <Text style={styles.medium}>{forwardedFrom}</Text>
+             </Text>
+           ) : null}
+-          <View style={[styles.meta, !text && image ? styles.metaOnImage : null]}>
+-            <Text style={[styles.time, { color: !text && image ? '#FFFFFF' : timeColor }]}>{formatTime(date)}</Text>
+-            {isOutgoing && status ? (
+-              <Ionicons
+-                name={status === 'read' ? 'checkmark-done' : 'checkmark'}
+-                size={16}
+-                color={!text && image ? '#FFFFFF' : colors.checks}
+-                style={styles.tick}
+-                accessibilityLabel={status === 'read' ? 'Read' : 'Sent'}
+-              />
+-            ) : null}
+-          </View>
+-        </View>
++
++          {/* Quoted message */}
++          {reply ? (
++            <Pressable
++              onPress={onReplyPress}
++              onLongPress={onLongPress}
++              style={[styles.reply, image ? styles.replyWithImage : null]}
++              accessibilityRole="button"
++              accessibilityLabel={`Go to message from ${reply.name}`}
++            >
++              <View style={[StyleSheet.absoluteFill, styles.replyFill, { backgroundColor: isOutgoing ? accent : (reply.color ?? accent) }]} />
++              <View style={[styles.replyBar, { backgroundColor: isOutgoing ? accent : (reply.color ?? accent) }]} />
++              <Text style={[styles.replyName, { color: isOutgoing ? accent : (reply.color ?? accent) }]} numberOfLines={1}>
++                {reply.name}
++              </Text>
++              <Text style={[styles.replyText, { color: textColor }]} numberOfLines={1}>
++                {reply.text}
++              </Text>
++            </Pressable>
++          ) : null}
++
++          {/* Optional photo */}
++          {image ? (
++            <Pressable onPress={onImagePress} onLongPress={onLongPress} delayLongPress={300} accessibilityRole="imagebutton" accessibilityLabel="Open photo">
++              <Image source={image} style={{ width: photoWidth, height: photoWidth * 0.75 }} resizeMode="cover" />
++              {photoOnly && !hasReactions ? <View style={styles.metaOnPhoto}>{meta}</View> : null}
++            </Pressable>
++          ) : null}
++
++          {voice ? (
++            <VoiceNoteView
++              voice={voice}
++              accent={accent}
++              onAccent={onAccent}
++              timeColor={timeColor}
++            />
++          ) : null}
++
++          {/* Text + time/ticks footer */}
++          {text ? (
++            <View style={image ? styles.padded : null}>
++              <Text style={{ color: textColor, fontSize: settings.textSize, lineHeight: settings.textSize * 1.3 }}>
++                {text}
++                {/* Invisible spacer so the time never covers the last line. The zero-width space
++                    lets it wrap alone, so the last word is not pulled down with it. */}
++                {hasReactions ? null : (
++                  <Text style={styles.spacer}>{'\u200B' + '\u00A0'.repeat((isOutgoing ? 19 : 13) + (isEdited ? 12 : 0))}</Text>
++                )}
++              </Text>
++            </View>
++          ) : null}
++
++          {hasReactions ? (
++            <View style={[styles.reactionLine, image ? styles.padded : null]}>
++              <ReactionChips reactions={reactions} color={accent} onColor={onAccent} onPress={onReactionPress} />
++              <View style={styles.reactionMeta}>{photoOnly ? null : meta}</View>
++            </View>
++          ) : photoOnly ? null : (
++            <View style={[styles.metaCorner, image ? styles.metaCornerPadded : null]}>{meta}</View>
++          )}
++        </Pressable>
+       </View>
+     </View>
+   );
+ }
+ 
+ const styles = StyleSheet.create({
+-  row: { paddingHorizontal: 8, marginVertical: 2, flexDirection: 'row' },
++  // 14 = 7 dp of air + the 7 dp the tail sticks out, so all bubbles line up.
++  row: { paddingHorizontal: 14, marginVertical: 1.5, flexDirection: 'row' },
+   rowOut: { justifyContent: 'flex-end' },
+   rowIn: { justifyContent: 'flex-start' },
++  alignEnd: { alignItems: 'flex-end' },
++  alignStart: { alignItems: 'flex-start' },
++  wrap: { maxWidth: '86%' },
+   bubble: {
+-    maxWidth: '82%',
+     minWidth: 76,
+-    borderRadius: 16,
++    borderRadius: 17, // Telegram default "message corners" (SharedConfig.bubbleRadius)
+     paddingHorizontal: 10,
+-    paddingTop: 6,
+-    paddingBottom: 6,
+-    elevation: 1,
+-    shadowColor: '#000',
+-    shadowOpacity: 0.08,
+-    shadowRadius: 1,
+-    shadowOffset: { width: 0, height: 1 },
++    paddingVertical: 6,
++    boxShadow: '0px 1px 1px rgba(0,0,0,0.10)',
+   },
+-  bubbleWithImage: { paddingHorizontal: 0, paddingTop: 0, overflow: 'hidden', width: 260 },
+-  tailOut: { borderBottomRightRadius: 4 },
+-  tailIn: { borderBottomLeftRadius: 4 },
+-  sender: { fontWeight: '600', fontSize: 14, marginBottom: 2 },
+-  padded: { paddingHorizontal: 10, paddingTop: 4 },
+-  image: { width: 260, height: 195 },
+-  content: {},
+-  text: {},
++  bubbleWithImage: { paddingHorizontal: 0, paddingVertical: 0, overflow: 'hidden' },
++  sender: { fontWeight: '500', fontSize: 14, marginBottom: 2 },
++  medium: { fontWeight: '500' },
++  forwarded: { fontSize: 14, marginBottom: 3 },
++  padded: { paddingHorizontal: 10, paddingTop: 5, paddingBottom: 6 },
++  reply: { borderRadius: 5, overflow: 'hidden', paddingLeft: 10, paddingRight: 8, paddingVertical: 4, marginBottom: 5, marginTop: 1, minWidth: 130 },
++  replyWithImage: { margin: 6 },
++  replyFill: { opacity: 0.12 },
++  replyBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3 },
++  replyName: { fontSize: 14, fontWeight: '500' },
++  replyText: { fontSize: 14, marginTop: 1 },
+   spacer: { fontSize: 12, color: 'transparent' },
+-  meta: {
+-    position: 'absolute',
+-    right: 0,
+-    bottom: -2,
+-    flexDirection: 'row',
+-    alignItems: 'center',
+-  },
+-  metaOnImage: {
+-    right: 8,
+-    bottom: 8,
+-    backgroundColor: 'rgba(0,0,0,0.4)',
+-    borderRadius: 10,
+-    paddingHorizontal: 6,
+-    paddingVertical: 1,
+-  },
++  meta: { flexDirection: 'row', alignItems: 'center' },
++  metaFloating: { backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1 },
++  metaOnPhoto: { position: 'absolute', right: 8, bottom: 8 },
++  metaCorner: { position: 'absolute', right: 10, bottom: 4 },
++  metaCornerPadded: { right: 10, bottom: 5 },
++  reactionLine: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 5 },
++  reactionMeta: { marginLeft: 'auto', paddingLeft: 10 },
++  reactionsBelow: { marginTop: 4 },
+   time: { fontSize: 12 },
+   tick: { marginLeft: 2 },
+ });

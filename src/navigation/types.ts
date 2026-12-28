@@ -4,6 +4,8 @@
  */
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import type { Origin } from '../utils/measure';
+
 export type RootStackParamList = {
   // Sign-in flow (screens 01-03)
   Welcome: undefined;
@@ -17,7 +19,8 @@ export type RootStackParamList = {
   PrivateChat: { conversationId: string };
   ContactProfile: { contactId: string };
   SharedMedia: { conversationId: string };
-  MediaViewer: { conversationId: string; mediaId: string };
+  /** `origin` is where the tapped photo was, so the viewer can grow out of it. */
+  MediaViewer: { conversationId: string; mediaId: string; origin?: Origin };
   GroupChat: { conversationId: string };
   GroupInfo: { conversationId: string };
   SelectMembers: undefined;

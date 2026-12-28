@@ -12,6 +12,8 @@ interface AvatarProps {
   /** Used to pick a stable background colour for initials. */
   id: string;
   size?: number;
+  /** No round corners: the opened profile photo. */
+  square?: boolean;
   /** Small online dot, as on Telegram contact rows. */
   online?: boolean;
   /** Ring colour behind the online dot (usually the row background). */
@@ -19,9 +21,9 @@ interface AvatarProps {
   onlineColor?: string;
 }
 
-export default function Avatar({ image, name, id, size = 54, online, ringColor = '#FFFFFF', onlineColor = '#4BCB1C' }: AvatarProps) {
+export default function Avatar({ image, name, id, size = 54, square = false, online, ringColor = '#FFFFFF', onlineColor = '#4BCB1C' }: AvatarProps) {
   const source = getImage(image);
-  const radius = size / 2;
+  const radius = square ? 0 : size / 2;
   return (
     <View style={{ width: size, height: size }} accessibilityLabel={`${name} avatar`}>
       {source ? (

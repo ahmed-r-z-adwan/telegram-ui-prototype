@@ -4,7 +4,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { GestureResponderEvent, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useAppearance } from '../context/AppearanceContext';
 
@@ -16,7 +16,8 @@ interface Props {
   value?: string;
   onPress?: () => void;
   switchValue?: boolean;
-  onSwitchChange?: (value: boolean) => void;
+  /** `at` is the touch position, used by the night mode animation. */
+  onSwitchChange?: (value: boolean, at: { x: number; y: number }) => void;
   danger?: boolean;
   showChevron?: boolean;
 }
@@ -24,7 +25,9 @@ interface Props {
 export default function SettingsRow({ title, subtitle, icon, value, onPress, switchValue, onSwitchChange, danger, showChevron }: Props) {
   const { colors } = useAppearance();
   const hasSwitch = switchValue !== undefined && onSwitchChange !== undefined;
-  const handlePress = hasSwitch ? () => onSwitchChange(!switchValue) : onPress;
+  const handlePress = hasSwitch
+    ? (e: GestureResponderEvent) => onSwitchChange(!switchValue, { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })
+    : onPress;
   const titleColor = danger ? colors.danger : colors.text;
 
   const content = (
@@ -36,12 +39,10 @@ export default function SettingsRow({ title, subtitle, icon, value, onPress, swi
       </View>
       {value ? <Text style={[styles.value, { color: colors.primary }]}>{value}</Text> : null}
       {hasSwitch ? (
-        <Switch
-          value={switchValue}
-          onValueChange={onSwitchChange}
-          trackColor={{ true: colors.primary, false: colors.badgeMuted }}
-          thumbColor="#FFFFFF"
-        />
+        // The whole row is the control; the switch only shows the state.
+        <View pointerEvents="none">
+          <Switch value={switchValue} trackColor={{ true: colors.primary, false: colors.badgeMuted }} thumbColor="#FFFFFF" />
+        </View>
       ) : null}
       {showChevron ? <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} /> : null}
     </>

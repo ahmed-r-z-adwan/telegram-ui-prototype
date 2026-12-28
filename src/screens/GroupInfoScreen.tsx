@@ -1,9 +1,10 @@
 // Screen 13 — Group Information
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import ContactListItem from '../components/ContactListItem';
 import EmptyState from '../components/EmptyState';
+import MediaPreview from '../components/MediaPreview';
 import ProfileHeader from '../components/ProfileHeader';
 import ScreenHeader from '../components/ScreenHeader';
 import SettingsRow, { SettingsSection } from '../components/SettingsRow';
@@ -52,8 +53,7 @@ export default function GroupInfoScreen({ navigation, route }: ScreenProps<'Grou
         status={plural(memberCount, 'member', 'members')}
         image={group.avatar}
         fab={{ icon: 'chatbubble', label: 'Open group chat', onPress: () => returnTo('GroupChat', group.id) }}
-      />
-      <ScrollView contentContainerStyle={styles.content}>
+      >
         <SettingsSection title="Info">
           <SettingsRow title={group.description || 'No description yet'} subtitle="Description" />
         </SettingsSection>
@@ -78,12 +78,12 @@ export default function GroupInfoScreen({ navigation, route }: ScreenProps<'Grou
             <ContactListItem key={m.id} contact={m} rightLabel={roleOf(m.id)} onPress={() => openContactChat(m.id)} />
           ))}
         </SettingsSection>
-      </ScrollView>
+        <MediaPreview conversationId={group.id} />
+      </ProfileHeader>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { paddingTop: 10, paddingBottom: 32 },
 });

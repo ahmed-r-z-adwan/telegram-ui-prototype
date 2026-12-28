@@ -1,7 +1,9 @@
 // Screen 03 — Verification Code (fixed demo code 12345, no real SMS)
-import React, { useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 
+import NumberPad from '../components/NumberPad';
 import ScreenHeader from '../components/ScreenHeader';
 import { useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
@@ -18,26 +20,41 @@ export default function VerificationScreen({ navigation, route }: ScreenProps<'V
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const [shake] = useState(() => new Animated.Value(0));
+  const [accepted, setAccepted] = useState(false);
+  const shake = useSharedValue(0);
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
 
   const runShake = () => {
-    Animated.sequence(
-      [10, -10, 8, -8, 0].map((toValue) => Animated.timing(shake, { toValue, duration: 50, useNativeDriver: true })),
-    ).start();
+    shake.set(withSequence(...[10, -10, 8, -8, 0].map((x) => withTiming(x, { duration: 50 }))));
+  };
+
+  // The boxes turn green for a moment, then signing in swaps the navigator to
+  // the main app (Chat List).
+  useEffect(() => {
+    if (!accepted) return;
+    const timer = setTimeout(() => dispatch({ type: 'SIGN_IN', phone }), 350);
+    return () => clearTimeout(timer);
+  }, [accepted, dispatch, phone]);
+
+  // Always the latest code, so quick taps on the number pad never lose a digit.
+  const latest = useRef('');
+  const update = (value: string) => {
+    latest.current = value;
+    setCode(value);
   };
 
   const onChange = (value: string) => {
+    if (accepted) return;
     const digits = onlyDigits(value).slice(0, CODE_LENGTH);
-    setCode(digits);
+    update(digits);
     setError(null);
     if (digits.length === CODE_LENGTH) {
       if (isValidCode(digits, DEMO_CODE)) {
-        // Signing in swaps the navigator to the main app (Chat List).
-        dispatch({ type: 'SIGN_IN', phone });
+        setAccepted(true);
       } else {
         setError('Invalid code. Please try again (demo code: 12345).');
         runShake();
-        setCode('');
+        update('');
       }
     }
   };
@@ -45,7 +62,7 @@ export default function VerificationScreen({ navigation, route }: ScreenProps<'V
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <ScreenHeader title={phone} />
-      <View style={styles.content}>
+      <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={[styles.title, { color: colors.text }]}>Enter code</Text>
         <Text style={[styles.text, { color: colors.textSecondary }]}>
           Enter the activation code for{' '}
@@ -54,7 +71,7 @@ export default function VerificationScreen({ navigation, route }: ScreenProps<'V
         <Text style={[styles.demo, { color: colors.textSecondary }]}>Demo prototype: no SMS is sent. The code is 12345.</Text>
 
         <Pressable onPress={() => inputRef.current?.focus()} accessibilityLabel="Code entry">
-          <Animated.View style={[styles.boxes, { transform: [{ translateX: shake }] }]}>
+          <Animated.View style={[styles.boxes, shakeStyle]}>
             {Array.from({ length: CODE_LENGTH }).map((_, i) => {
               const active = i === code.length;
               return (
@@ -62,10 +79,14 @@ export default function VerificationScreen({ navigation, route }: ScreenProps<'V
                   key={i}
                   style={[
                     styles.box,
-                    { borderColor: error ? colors.danger : active ? colors.primary : colors.separator },
+                    { borderColor: accepted ? colors.badge : error ? colors.danger : active ? colors.primary : colors.separator },
                   ]}
                 >
-                  <Text style={[styles.digit, { color: colors.text }]}>{code[i] ?? ''}</Text>
+                  {code[i] ? (
+                    <Animated.Text entering={ZoomIn.duration(120)} style={[styles.digit, { color: colors.text }]}>
+                      {code[i]}
+                    </Animated.Text>
+                  ) : null}
                 </View>
               );
             })}
@@ -77,6 +98,7 @@ export default function VerificationScreen({ navigation, route }: ScreenProps<'V
           value={code}
           onChangeText={onChange}
           keyboardType="number-pad"
+          showSoftInputOnFocus={false} // the number pad below is used instead
           maxLength={CODE_LENGTH}
           autoFocus
           style={styles.hiddenInput}
@@ -88,7 +110,8 @@ export default function VerificationScreen({ navigation, route }: ScreenProps<'V
         <Pressable onPress={() => navigation.goBack()} style={styles.link} accessibilityRole="button" hitSlop={8}>
           <Text style={[styles.linkText, { color: colors.primary }]}>Wrong number? Edit</Text>
         </Pressable>
-      </View>
+      </ScrollView>
+      <NumberPad onDigit={(d) => onChange(latest.current + d)} onBackspace={() => onChange(latest.current.slice(0, -1))} />
     </View>
   );
 }

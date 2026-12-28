@@ -76,9 +76,9 @@ export default function SelectMembersScreen({ navigation }: ScreenProps<'SelectM
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  chips: { flexGrow: 0 },
-  chipsContent: { paddingHorizontal: 12, paddingTop: 10, gap: 8 },
-  chip: { borderRadius: 16, paddingHorizontal: 12, height: 32, justifyContent: 'center' },
+  chips: { flexGrow: 0, flexShrink: 0 },
+  chipsContent: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 2, gap: 8 },
+  chip: { borderRadius: 16, paddingHorizontal: 12, minHeight: 32, justifyContent: 'center' },
   chipText: { color: '#FFFFFF', fontSize: 14, fontWeight: '500' },
   list: { paddingBottom: 96 },
 });

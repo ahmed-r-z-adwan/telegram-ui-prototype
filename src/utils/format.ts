@@ -45,10 +45,14 @@ export function formatFullDate(ts: number): string {
   return `${MONTHS[d.getMonth()]} ${d.getDate()} at ${formatTime(ts)}`;
 }
 
-/** 12480 -> "12.5K", 2930 -> "2930" (Telegram style view counter). */
+/**
+ * 12480 -> "12.4K", 2930 -> "2.9K", 1020 -> "1K". Cut, not rounded, like
+ * LocaleController.formatShortNumber in Telegram for Android 12.2.0.
+ */
 export function formatCount(n: number): string {
-  if (n >= 1000000) return `${(n / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
-  if (n >= 10000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+  const short = (unit: number) => `${Math.floor(n / (unit / 10)) / 10}`;
+  if (n >= 1000000) return `${short(1000000)}M`;
+  if (n >= 1000) return `${short(1000)}K`;
   return `${n}`;
 }
 

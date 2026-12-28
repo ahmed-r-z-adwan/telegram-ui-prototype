@@ -63,11 +63,17 @@ export interface Palette {
   inTime: string;
   outTime: string;
   checks: string;
+  /** Play button, quote bar and reaction pills inside outgoing bubbles. */
+  outAccent: string;
   /** Sender name before the preview in the chat list ("Emma: ..."). */
   nameMessage: string;
   serviceBubble: string;
   serviceText: string;
   inputBackground: string;
+  /** Popup menus and the reaction bar. */
+  menu: string;
+  /** Flash behind a message that was jumped to. */
+  highlight: string;
   fab: string;
   danger: string;
   online: string;
@@ -98,10 +104,13 @@ export function buildPalette(mode: ThemeMode, accentKey: AccentKey): Palette {
       inTime: 'rgba(128,145,160,0.85)',
       outTime: accent.key === 'blue' ? '#8FBCDF' : '#B5C8D8',
       checks: accent.key === 'blue' ? '#87C7FF' : '#B5C8D8',
+      outAccent: accent.key === 'blue' ? '#87C7FF' : '#D5E3EE',
       nameMessage: '#E9EEF4',
       serviceBubble: 'rgba(53,66,81,0.51)',
       serviceText: '#FFFFFF',
       inputBackground: '#212D3B',
+      menu: '#243140',
+      highlight: 'rgba(100,181,239,0.22)',
       fab: accent.key === 'blue' ? '#5FA3DE' : accent.primaryDark,
       danger: '#EF5B5B',
       online: accent.primaryDark,
@@ -130,10 +139,13 @@ export function buildPalette(mode: ThemeMode, accentKey: AccentKey): Palette {
     // Telegram's green time and ticks belong to the green bubble; other accents reuse the accent.
     outTime: accent.key === 'blue' || accent.key === 'green' ? '#70B15C' : accent.primary,
     checks: accent.key === 'blue' || accent.key === 'green' ? '#5DB050' : accent.primary,
+    outAccent: accent.key === 'blue' || accent.key === 'green' ? '#55AB4F' : accent.primary,
     nameMessage: accent.key === 'blue' ? '#3C7EB0' : accent.primary,
     serviceBubble: 'rgba(0,0,0,0.22)',
     serviceText: '#FFFFFF',
     inputBackground: '#FFFFFF',
+    menu: '#FFFFFF',
+    highlight: 'rgba(58,149,213,0.26)',
     fab: accent.fab,
     danger: '#E53935',
     online: accent.primary,

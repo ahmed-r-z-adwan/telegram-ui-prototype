@@ -37,6 +37,10 @@ interface ConversationBase {
   muted: boolean;
   unreadCount: number;
   createdAt: number;
+  /** Message shown in the "Pinned Message" bar under the chat header. */
+  pinnedMessageId?: ID;
+  /** Date of the last message before Clear History, so the empty chat keeps its place in the list. */
+  clearedAt?: number;
 }
 
 export interface PrivateChat extends ConversationBase {
@@ -72,6 +76,20 @@ export type Conversation = PrivateChat | Group | Channel;
 
 export type MessageStatus = 'sending' | 'sent' | 'read';
 
+/** A voice message. The prototype draws it but records and plays no sound. */
+export interface VoiceNote {
+  seconds: number;
+  /** Bar heights from 0 to 1. */
+  waveform: number[];
+}
+
+export interface Reaction {
+  emoji: string;
+  count: number;
+  /** True when the current user has selected this reaction. */
+  chosen: boolean;
+}
+
 export interface Message {
   id: ID;
   conversationId: ID;
@@ -84,13 +102,13 @@ export interface Message {
   status: MessageStatus;
   /** Service messages are centred notices such as "Group created". */
   isService?: boolean;
-}
-
-export interface Reaction {
-  emoji: string;
-  count: number;
-  /** True when the current user has selected this reaction. */
-  chosen: boolean;
+  /** ID of the message this one replies to. */
+  replyToId?: ID;
+  /** Name shown in "Forwarded from ...". */
+  forwardedFrom?: string;
+  isEdited?: boolean;
+  reactions?: Reaction[];
+  voice?: VoiceNote;
 }
 
 export interface ChannelPost {
@@ -157,4 +175,8 @@ export interface AppData {
   media: MediaItem[];
   files: SharedFile[];
   links: SharedLink[];
+  /** Unsent composer text per conversation ("Draft: ..." in the chat list). */
+  drafts: Record<ID, string>;
+  /** Contacts answer sent messages after a short "typing..." (Settings > Demo). */
+  simulateReplies: boolean;
 }

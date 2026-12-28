@@ -1,8 +1,9 @@
 // Screen 09 — Contact Profile
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import EmptyState from '../components/EmptyState';
+import MediaPreview from '../components/MediaPreview';
 import ProfileHeader from '../components/ProfileHeader';
 import ScreenHeader from '../components/ScreenHeader';
 import SettingsRow, { SettingsSection } from '../components/SettingsRow';
@@ -47,8 +48,7 @@ export default function ContactProfileScreen({ navigation, route }: ScreenProps<
         status={contact.status}
         image={contact.avatar}
         fab={{ icon: 'chatbubble', label: 'Send message', onPress: openChat }}
-      />
-      <ScrollView contentContainerStyle={styles.content}>
+      >
         <SettingsSection title="Info">
           <SettingsRow title={contact.phone} subtitle="Mobile" />
           <SettingsRow title={`@${contact.username}`} subtitle="Username" />
@@ -73,12 +73,12 @@ export default function ContactProfileScreen({ navigation, route }: ScreenProps<
           />
           <SettingsRow icon="chatbubble-outline" title="Send Message" onPress={openChat} />
         </SettingsSection>
-      </ScrollView>
+        <MediaPreview conversationId={chatId} />
+      </ProfileHeader>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { paddingTop: 10, paddingBottom: 32 },
 });

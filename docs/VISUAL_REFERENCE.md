@@ -24,7 +24,7 @@ All sources are the official open-source Telegram for Android repository, read o
 | [`SharedConfig.java`](https://github.com/DrKLO/Telegram/blob/17b771ef9d3ce5b453395047672531a08299b96a/TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java) | 12.2.0 | Default message text size and bubble corner radius |
 | `ThemeColors.java`, `bluebubbles.attheme` | 13.3.0 (master, 2026-11-29) | Only to confirm the white app bar change in 12.4.0 |
 
-No Telegram screenshots, logos or images were downloaded or copied. All artwork in this project is original (`scripts/generate_assets.py`).
+No Telegram screenshots, logos or images were downloaded or copied. The pictures in this project come from the student's own picture sheets (`scripts/import_photos.py`) or are drawn by `scripts/generate_assets.py`.
 
 ## Values used
 
@@ -78,12 +78,23 @@ No Telegram screenshots, logos or images were downloaded or copied. All artwork 
 | Date pill text | 16 − 2 = 14 sp | Same |
 | Bubble corner radius | 17 dp | Same |
 
+## Behaviour added on 2026-12-26
+
+These follow how Telegram for Android behaves. They were written from general knowledge of the app, not from its source code, so timings and curves are approximations:
+
+- curved bubble tails and tighter corners between bubbles of the same sender;
+- swipe left to reply, message menu with a reaction bar, double-tap reaction, pinned message bar;
+- the composer swaps paper clip and microphone for the send button; hold to record, slide to cancel;
+- folder tabs whose underline follows the finger, selection mode in the chat list, drafts;
+- profile header that folds into the app bar, avatar that opens as a full-width photo;
+- circular theme change, photo viewer that grows out of the thumbnail, number pad on the sign-in screens.
+
 ## Known differences that remain
 
-- No archive row, chat folders or stories in the chat list.
-- The composer shows a send arrow (disabled while empty) instead of an attachment clip and a microphone, because those would be buttons that do nothing in this prototype.
-- Profile headers do not collapse on scroll.
-- Only three reactions (👍 ❤️ 🔥).
+- No archive row or stories. The folders are fixed.
+- Tapping a message opens the menu and so does a long press; in Telegram a long press starts selecting messages.
+- Seven quick reactions; no stickers, GIFs or custom emoji.
 - Accents other than Blue tint only the app bar, buttons and outgoing bubbles. Telegram also changes the wallpaper for them.
-- Avatars, wallpaper doodles and the logo are original drawings.
+- Avatars, wallpaper doodles, the logo and the Welcome drawings are not Telegram's own. The Welcome texts are written for this prototype.
+- Icons are Ionicons and Material Community Icons, not Telegram's own set.
 - Comparison was made with the source values and with emulator screenshots of this app. No Telegram screenshots were available, so the layout of each screen could not be compared picture by picture.

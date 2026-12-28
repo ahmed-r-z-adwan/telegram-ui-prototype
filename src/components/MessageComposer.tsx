@@ -1,24 +1,111 @@
 /**
- * Bottom input bar of a chat. Calls onSend with the trimmed text; the send
- * button is disabled while the field is empty.
+ * Bottom input bar of a chat, as in Telegram for Android: emoji button, text
+ * field, paper clip and microphone. As soon as there is text, the clip and
+ * the microphone give way to the send button.
+ *
+ * It also shows what the message refers to (a reply or an edit) and keeps the
+ * unsent text as a draft.
  */
-import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import React, { useEffect, useRef, useState } from 'react';
+import { BackHandler, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppearance } from '../context/AppearanceContext';
+import type { VoiceNote } from '../models/types';
+import { formatDuration, makeWaveform } from '../utils/voice';
+import EmojiPanel from './EmojiPanel';
+import PhotoPickerSheet from './PhotoPickerSheet';
+import VoiceRecorderButton from './VoiceRecorderButton';
+
+export interface ComposerContext {
+  mode: 'reply' | 'edit';
+  /** ID of the message being answered or edited. */
+  messageId: string;
+  title: string;
+  text: string;
+}
 
 interface Props {
   onSend: (text: string) => void;
+  /** Enables the paper clip. Receives image keys. */
+  onSendPhotos?: (images: string[]) => void;
+  /** Enables the microphone. */
+  onSendVoice?: (voice: VoiceNote) => void;
+  context?: ComposerContext;
+  onCancelContext?: () => void;
+  initialText?: string;
+  /** Called with the unsent text when the chat is left. */
+  onSaveDraft?: (text: string) => void;
   placeholder?: string;
 }
 
-export default function MessageComposer({ onSend, placeholder = 'Message' }: Props) {
+export default function MessageComposer({
+  onSend,
+  onSendPhotos,
+  onSendVoice,
+  context,
+  onCancelContext,
+  initialText = '',
+  onSaveDraft,
+  placeholder = 'Message',
+}: Props) {
   const { colors } = useAppearance();
   const insets = useSafeAreaInsets();
-  const [text, setText] = useState('');
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [text, setText] = useState(initialText);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [hint, setHint] = useState(false);
+  const dragX = useSharedValue(0);
   const canSend = text.trim().length > 0;
+
+  // Editing puts the old text into the field; leaving edit mode empties it.
+  const editingId = context?.mode === 'edit' ? context.messageId : undefined;
+  const [shownEdit, setShownEdit] = useState<string | undefined>(undefined);
+  if (editingId !== shownEdit) {
+    setShownEdit(editingId);
+    setText(editingId && context ? context.text : '');
+  }
+
+  // Choosing "Reply" or "Edit" opens the keyboard right away.
+  const contextId = context?.messageId;
+  useEffect(() => {
+    if (!contextId) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 80);
+    return () => clearTimeout(timer);
+  }, [contextId]);
+
+  // Save the draft when the chat is left.
+  const draft = useRef({ text, onSaveDraft, editingId });
+  useEffect(() => {
+    draft.current = { text, onSaveDraft, editingId };
+  });
+  useEffect(
+    () => () => {
+      const last = draft.current;
+      if (!last.editingId) last.onSaveDraft?.(last.text.trim());
+    },
+    [],
+  );
+
+  // The back button closes the emoji panel before it leaves the chat.
+  useEffect(() => {
+    if (!emojiOpen) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setEmojiOpen(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [emojiOpen]);
+
+  useEffect(() => {
+    if (!hint) return;
+    const timer = setTimeout(() => setHint(false), 1800);
+    return () => clearTimeout(timer);
+  }, [hint]);
 
   const send = () => {
     if (!canSend) return;
@@ -26,44 +113,184 @@ export default function MessageComposer({ onSend, placeholder = 'Message' }: Pro
     setText('');
   };
 
+  const toggleEmoji = () => {
+    if (emojiOpen) {
+      setEmojiOpen(false);
+      inputRef.current?.focus();
+    } else {
+      Keyboard.dismiss();
+      setEmojiOpen(true);
+    }
+  };
+
+  const showMic = !canSend && !!onSendVoice && !editingId;
+
   return (
-    <View style={[styles.bar, { backgroundColor: colors.inputBackground, paddingBottom: Math.max(insets.bottom, 0) }]}>
-      <Pressable
-        style={styles.icon}
-        onPress={() => setText((t) => `${t}🙂`)}
-        accessibilityRole="button"
-        accessibilityLabel="Insert emoji"
-        hitSlop={6}
-      >
-        <Ionicons name="happy-outline" size={26} color={colors.textSecondary} />
-      </Pressable>
-      <TextInput
-        style={[styles.input, { color: colors.text }]}
-        value={text}
-        onChangeText={setText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textSecondary}
-        multiline
-        maxLength={4096}
-        accessibilityLabel="Message input"
-      />
-      <Pressable
-        style={styles.icon}
-        onPress={send}
-        disabled={!canSend}
-        accessibilityRole="button"
-        accessibilityLabel="Send message"
-        accessibilityState={{ disabled: !canSend }}
-        hitSlop={6}
-      >
-        <Ionicons name="send" size={24} color={canSend ? colors.primary : colors.textSecondary} style={{ opacity: canSend ? 1 : 0.5 }} />
-      </Pressable>
+    <View style={{ backgroundColor: colors.inputBackground }}>
+      {context ? (
+        <Animated.View entering={FadeIn.duration(150)} style={[styles.context, { borderBottomColor: colors.separator }]}>
+          <View style={styles.contextIcon}>
+            <Ionicons name={context.mode === 'reply' ? 'arrow-undo-outline' : 'pencil-outline'} size={24} color={colors.primary} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={[styles.contextTitle, { color: colors.primary }]} numberOfLines={1}>
+              {context.title}
+            </Text>
+            <Text style={[styles.contextText, { color: colors.textSecondary }]} numberOfLines={1}>
+              {context.text}
+            </Text>
+          </View>
+          <Pressable onPress={onCancelContext} style={styles.contextIcon} accessibilityRole="button" accessibilityLabel="Cancel" hitSlop={6}>
+            <Ionicons name="close" size={24} color={colors.textSecondary} />
+          </Pressable>
+        </Animated.View>
+      ) : null}
+
+      <View style={[styles.bar, { paddingBottom: emojiOpen ? 0 : insets.bottom }]}>
+        {recording ? (
+          <RecordingStatus dragX={dragX} />
+        ) : (
+          <>
+            <Pressable
+              style={styles.icon}
+              onPress={toggleEmoji}
+              accessibilityRole="button"
+              accessibilityLabel={emojiOpen ? 'Show keyboard' : 'Show emoji'}
+              hitSlop={6}
+            >
+              <MaterialCommunityIcons name={emojiOpen ? 'keyboard-outline' : 'emoticon-outline'} size={27} color={colors.textSecondary} />
+            </Pressable>
+            <TextInput
+              ref={inputRef}
+              style={[styles.input, { color: colors.text }]}
+              value={text}
+              onChangeText={setText}
+              onFocus={() => setEmojiOpen(false)}
+              placeholder={placeholder}
+              placeholderTextColor={colors.textSecondary}
+              cursorColor={colors.primary}
+              selectionColor={colors.primary}
+              multiline
+              maxLength={4096}
+              accessibilityLabel="Message input"
+            />
+            {onSendPhotos && !canSend && !editingId ? (
+              <Animated.View entering={ZoomIn.duration(140)} exiting={ZoomOut.duration(110)}>
+                <Pressable
+                  style={styles.clip}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setPickerOpen(true);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Attach photo"
+                >
+                  <MaterialCommunityIcons name="paperclip" size={26} color={colors.textSecondary} style={styles.clipIcon} />
+                </Pressable>
+              </Animated.View>
+            ) : null}
+          </>
+        )}
+
+        {showMic || recording ? (
+          <VoiceRecorderButton
+            recording={recording}
+            dragX={dragX}
+            onStart={() => setRecording(true)}
+            onCancel={() => setRecording(false)}
+            onTooShort={() => {
+              setRecording(false);
+              setHint(true);
+            }}
+            onFinish={(seconds) => {
+              setRecording(false);
+              onSendVoice?.({ seconds, waveform: makeWaveform(seconds, Date.now() % 1000) });
+            }}
+          />
+        ) : (
+          <Animated.View entering={ZoomIn.duration(140)}>
+            <Pressable
+              style={styles.icon}
+              onPress={send}
+              disabled={!canSend}
+              accessibilityRole="button"
+              accessibilityLabel={editingId ? 'Save changes' : 'Send message'}
+              accessibilityState={{ disabled: !canSend }}
+            >
+              <Ionicons
+                name={editingId ? 'checkmark-circle' : 'send'}
+                size={editingId ? 32 : 25}
+                color={canSend ? colors.primary : colors.textSecondary}
+                style={{ opacity: canSend ? 1 : 0.5 }}
+              />
+            </Pressable>
+          </Animated.View>
+        )}
+      </View>
+
+      {hint ? (
+        <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(150)} style={[styles.hint, { bottom: insets.bottom + 58 }]} pointerEvents="none">
+          <Text style={styles.hintText}>Hold to record a voice message</Text>
+        </Animated.View>
+      ) : null}
+
+      {emojiOpen ? (
+        <EmojiPanel
+          bottomInset={insets.bottom}
+          onSelect={(emoji) => setText((t) => t + emoji)}
+          // Array.from splits by character, so an emoji is removed as a whole.
+          onBackspace={() => setText((t) => Array.from(t).slice(0, -1).join(''))}
+        />
+      ) : null}
+
+      {onSendPhotos ? <PhotoPickerSheet visible={pickerOpen} onClose={() => setPickerOpen(false)} onSend={onSendPhotos} /> : null}
     </View>
   );
 }
 
+/** Red dot, running time and "Slide to cancel" while the microphone is held. */
+function RecordingStatus({ dragX }: { dragX: ReturnType<typeof useSharedValue<number>> }) {
+  const { colors } = useAppearance();
+  const [tenths, setTenths] = useState(0);
+  const blink = useSharedValue(1);
+
+  useEffect(() => {
+    const timer = setInterval(() => setTenths((t) => t + 1), 100);
+    blink.set(withRepeat(withTiming(0.15, { duration: 500 }), -1, true));
+    return () => clearInterval(timer);
+  }, [blink]);
+
+  const dot = useAnimatedStyle(() => ({ opacity: blink.get() }));
+  const slide = useAnimatedStyle(() => ({ opacity: 1 + dragX.get() / 120, transform: [{ translateX: dragX.get() * 0.5 }] }));
+
+  return (
+    <Animated.View entering={FadeIn.duration(150)} style={styles.recording} accessibilityLabel="Recording">
+      <Animated.View style={[styles.dot, { backgroundColor: colors.danger }, dot]} />
+      <Text style={[styles.timer, { color: colors.text }]}>{`${formatDuration(tenths / 10)},${tenths % 10}`}</Text>
+      <Animated.View style={[styles.slide, slide]}>
+        <Ionicons name="chevron-back" size={18} color={colors.textSecondary} />
+        <Text style={[styles.slideText, { color: colors.textSecondary }]}>Slide to cancel</Text>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 52, paddingHorizontal: 4 },
+  flex: { flex: 1 },
+  bar: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 52, paddingHorizontal: 2 },
   icon: { width: 48, height: 52, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, fontSize: 17, paddingTop: 14, paddingBottom: 14, maxHeight: 140 },
+  clip: { width: 44, height: 52, alignItems: 'center', justifyContent: 'center' },
+  clipIcon: { transform: [{ rotate: '225deg' }] },
+  input: { flex: 1, fontSize: 18, paddingTop: 13, paddingBottom: 14, maxHeight: 140 },
+  context: { flexDirection: 'row', alignItems: 'center', height: 50, borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 2 },
+  contextIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  contextTitle: { fontSize: 14, fontWeight: '500' },
+  contextText: { fontSize: 14, marginTop: 1 },
+  recording: { flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
+  dot: { width: 10, height: 10, borderRadius: 5, marginRight: 10 },
+  timer: { fontSize: 16, minWidth: 58, fontVariant: ['tabular-nums'] },
+  slide: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  slideText: { fontSize: 16 },
+  hint: { position: 'absolute', right: 10, backgroundColor: 'rgba(30,38,47,0.92)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 },
+  hintText: { color: '#FFFFFF', fontSize: 14 },
 });

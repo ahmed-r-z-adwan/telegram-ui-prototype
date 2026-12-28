@@ -12,9 +12,11 @@ import ScreenHeader from '../components/ScreenHeader';
 import { makeId, timestamp, useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
 import { getImage } from '../data/images';
+import { useChatMenu } from '../hooks/useChatMenu';
 import type { ChannelPost as Post } from '../models/types';
 import type { ScreenProps } from '../navigation/types';
 import { formatDayLabel, isSameDay, plural } from '../utils/format';
+import { measurePressed } from '../utils/measure';
 import { findConversation, postsFor } from '../utils/selectors';
 
 type Item = { type: 'date'; key: string; label: string } | { type: 'post'; key: string; post: Post };
@@ -25,6 +27,7 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
   const { colors } = useAppearance();
   const insets = useSafeAreaInsets();
   const channel = findConversation(data, conversationId);
+  const menu = useChatMenu(channel);
 
   useEffect(() => {
     dispatch({ type: 'MARK_CONVERSATION_READ', conversationId });
@@ -53,12 +56,22 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
 
   const publish = (text: string) =>
     dispatch({ type: 'ADD_POST', channelId: channel.id, id: makeId('p'), text, date: timestamp() });
+  const publishPhoto = (image: string) =>
+    dispatch({
+      type: 'ADD_POST',
+      channelId: channel.id,
+      id: makeId('p'),
+      text: '',
+      date: timestamp(),
+      photo: { mediaId: makeId('md'), image },
+    });
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <ScreenHeader
         title={channel.title}
         subtitle={plural(channel.subscriberCount, 'subscriber', 'subscribers')}
+        menu={menu}
         avatar={{ image: channel.avatar, id: channel.id }}
         onTitlePress={() => navigation.navigate('ChannelInfo', { conversationId: channel.id })}
       />
@@ -77,7 +90,14 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
                   post={item.post}
                   channelTitle={channel.title}
                   image={media ? getImage(media.image) : undefined}
-                  onImagePress={media ? () => navigation.navigate('MediaViewer', { conversationId: channel.id, mediaId: media.id }) : undefined}
+                  onImagePress={
+                    media
+                      ? (e) =>
+                          measurePressed(e, (origin) =>
+                            navigation.navigate('MediaViewer', { conversationId: channel.id, mediaId: media.id, origin }),
+                          )
+                      : undefined
+                  }
                   onReact={(emoji) => dispatch({ type: 'TOGGLE_REACTION', postId: item.post.id, emoji })}
                 />
               );
@@ -85,7 +105,14 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
           />
         </ChatWallpaper>
         {channel.isOwner ? (
-          <MessageComposer onSend={publish} placeholder="Broadcast" />
+          <MessageComposer
+            key={channel.id}
+            onSend={publish}
+            onSendPhotos={(images) => images.forEach(publishPhoto)}
+            initialText={data.drafts[channel.id]}
+            onSaveDraft={(text) => dispatch({ type: 'SET_DRAFT', conversationId: channel.id, text })}
+            placeholder="Broadcast"
+          />
         ) : (
           // Subscribers cannot post; Telegram shows a Mute / Unmute bar instead.
           <Pressable

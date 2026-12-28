@@ -1,8 +1,9 @@
 // Screen 17 — Channel Information
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import EmptyState from '../components/EmptyState';
+import MediaPreview from '../components/MediaPreview';
 import ProfileHeader from '../components/ProfileHeader';
 import ScreenHeader from '../components/ScreenHeader';
 import SettingsRow, { SettingsSection } from '../components/SettingsRow';
@@ -39,8 +40,7 @@ export default function ChannelInfoScreen({ navigation, route }: ScreenProps<'Ch
         status={plural(channel.subscriberCount, 'subscriber', 'subscribers')}
         image={channel.avatar}
         fab={{ icon: 'megaphone', label: 'Open channel feed', onPress: () => returnTo('ChannelFeed', channel.id) }}
-      />
-      <ScrollView contentContainerStyle={styles.content}>
+      >
         <SettingsSection title="Info">
           <SettingsRow title={channel.description || 'No description'} subtitle="Description" />
           <SettingsRow title={`t.me/${channel.username}`} subtitle="Link (sample, not a real channel)" />
@@ -62,12 +62,12 @@ export default function ChannelInfoScreen({ navigation, route }: ScreenProps<'Ch
           />
           <SettingsRow icon="megaphone-outline" title="Open Channel Feed" onPress={() => returnTo('ChannelFeed', channel.id)} />
         </SettingsSection>
-      </ScrollView>
+        <MediaPreview conversationId={channel.id} />
+      </ProfileHeader>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { paddingTop: 10, paddingBottom: 32 },
 });

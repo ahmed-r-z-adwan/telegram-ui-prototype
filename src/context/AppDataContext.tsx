@@ -10,7 +10,7 @@ import { createSeedData } from '../data/seed';
 import type { AppData } from '../models/types';
 import { AppAction, appReducer } from './appReducer';
 
-const STORAGE_KEY = 'tgdemo:data:v1';
+const STORAGE_KEY = 'tgdemo:data:v2';
 
 interface AppDataContextValue {
   data: AppData;

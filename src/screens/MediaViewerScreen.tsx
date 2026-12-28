@@ -1,22 +1,37 @@
-// Screen 11 — Media Viewer (swipe between photos of the same conversation)
+// Screen 11 — Media Viewer (grows out of the tapped photo, swipe, zoom, drag to close)
 import { Ionicons } from '@expo/vector-icons';
-import { StatusBar } from 'expo-status-bar';
-import React, { useMemo, useRef, useState } from 'react';
-import { FlatList, Image, NativeScrollEvent, NativeSyntheticEvent, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BackHandler,
+  FlatList,
+  Image,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
+import ZoomableImage from '../components/ZoomableImage';
 import { useAppData } from '../context/AppDataContext';
 import { getImage } from '../data/images';
 import type { ScreenProps } from '../navigation/types';
 import { formatFullDate } from '../utils/format';
 import { senderName } from '../utils/selectors';
 
+const THUMB = 44;
+
 export default function MediaViewerScreen({ navigation, route }: ScreenProps<'MediaViewer'>) {
-  const { conversationId, mediaId } = route.params;
+  const { conversationId, mediaId, origin } = route.params;
   const { data } = useAppData();
-  const { width } = useWindowDimensions();
+  const { width, height } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList>(null);
+  const closing = useRef(false);
 
   // Oldest -> newest, like Telegram's viewer.
   const items = useMemo(
@@ -25,89 +40,158 @@ export default function MediaViewerScreen({ navigation, route }: ScreenProps<'Me
   );
   const initialIndex = Math.max(0, items.findIndex((m) => m.id === mediaId));
   const [index, setIndex] = useState(initialIndex);
+  const [zoomed, setZoomed] = useState(false);
+  const [barsVisible, setBarsVisible] = useState(true);
   const current = items[index];
 
-  const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setIndex(Math.round(e.nativeEvent.contentOffset.x / width));
-  };
+  /** 0 = still the thumbnail, 1 = full screen. */
+  const open = useSharedValue(0);
+  const dragY = useSharedValue(0);
+  const bars = useSharedValue(1);
+
+  useEffect(() => {
+    open.set(withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) }));
+  }, [open]);
+  useEffect(() => {
+    bars.set(withTiming(barsVisible && !zoomed ? 1 : 0, { duration: 160 }));
+  }, [barsVisible, zoomed, bars]);
+
+  // Shrinks back into the thumbnail; any other photo just fades away.
+  const [returns, setReturns] = useState(true);
+  const leave = useCallback(() => navigation.goBack(), [navigation]);
+  const close = useCallback(() => {
+    if (closing.current) return;
+    closing.current = true;
+    setReturns(index === initialIndex);
+    open.set(
+      withTiming(0, { duration: 220, easing: Easing.out(Easing.quad) }, () => {
+        'worklet';
+        scheduleOnRN(leave);
+      }),
+    );
+  }, [index, initialIndex, leave, open]);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      close();
+      return true;
+    });
+    return () => sub.remove();
+  }, [close]);
 
   const goTo = (next: number) => {
-    if (next < 0 || next >= items.length) return;
     listRef.current?.scrollToIndex({ index: next, animated: true });
     setIndex(next);
   };
+  const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
+    setIndex(Math.round(e.nativeEvent.contentOffset.x / width));
+
+  const backdrop = useAnimatedStyle(() => ({
+    opacity: open.get() * interpolate(Math.abs(dragY.get()), [0, 320], [1, 0.35], 'clamp'),
+  }));
+  const flight = useAnimatedStyle(() => {
+    const p = open.get();
+    if (!origin || !returns) return { opacity: p, transform: [{ translateY: dragY.get() }, { translateX: 0 }, { scale: 0.92 + p * 0.08 }] };
+    const away = 1 - p;
+    return {
+      opacity: 1,
+      transform: [
+        { translateY: dragY.get() * p + away * (origin.y + origin.height / 2 - height / 2) },
+        { translateX: away * (origin.x + origin.width / 2 - width / 2) },
+        { scale: p + away * (origin.width / width) },
+      ],
+    };
+  });
+  const chrome = useAnimatedStyle(() => ({
+    opacity: bars.get() * open.get() * interpolate(Math.abs(dragY.get()), [0, 90], [1, 0], 'clamp'),
+  }));
 
   if (!current) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.flex, styles.missing]}>
         <Text style={styles.caption}>Photo not found</Text>
       </View>
     );
   }
 
+  const showBars = barsVisible && !zoomed;
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" />
-      <FlatList
-        ref={listRef}
-        data={items}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        initialScrollIndex={initialIndex}
-        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-        keyExtractor={(m) => m.id}
-        onMomentumScrollEnd={onScrollEnd}
-        renderItem={({ item }) => (
-          <View style={{ width, flex: 1, justifyContent: 'center' }}>
-            <Image source={getImage(item.image)} style={{ width, height: '100%' }} resizeMode="contain" accessibilityLabel={item.caption ?? 'Photo'} />
-          </View>
-        )}
-      />
+    <View style={styles.flex}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdrop]} />
+      <Animated.View style={[styles.flex, flight]}>
+        <FlatList
+          ref={listRef}
+          data={items}
+          horizontal
+          pagingEnabled
+          scrollEnabled={!zoomed}
+          showsHorizontalScrollIndicator={false}
+          initialScrollIndex={initialIndex}
+          getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+          keyExtractor={(m) => m.id}
+          onMomentumScrollEnd={onScrollEnd}
+          renderItem={({ item }) => (
+            <ZoomableImage
+              source={getImage(item.image)}
+              label={item.caption ?? 'Photo'}
+              dragY={dragY}
+              onZoomChange={setZoomed}
+              onTap={() => setBarsVisible((v) => !v)}
+              onClose={close}
+            />
+          )}
+        />
+      </Animated.View>
 
       {/* Top bar: back, sender, date, counter */}
-      <View style={[styles.top, { paddingTop: insets.top }]}>
-        <Pressable onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back to gallery" hitSlop={8}>
+      <Animated.View style={[styles.top, { paddingTop: insets.top }, chrome]} pointerEvents={showBars ? 'auto' : 'none'}>
+        <Pressable onPress={close} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back to gallery" hitSlop={8}>
           <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
         </Pressable>
         <View style={styles.flex}>
-          <Text style={styles.sender} numberOfLines={1}>{senderName(data, current.senderId)}</Text>
+          <Text style={styles.sender} numberOfLines={1}>
+            {senderName(data, current.senderId)}
+          </Text>
           <Text style={styles.date}>{formatFullDate(current.date)}</Text>
         </View>
         <Text style={styles.counter}>{`${index + 1} of ${items.length}`}</Text>
-      </View>
+      </Animated.View>
 
-      {/* Bottom: caption + previous/next controls */}
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
+      {/* Bottom: caption + thumbnails of the same conversation */}
+      <Animated.View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }, chrome]} pointerEvents={showBars ? 'auto' : 'none'}>
         {current.caption ? <Text style={styles.caption}>{current.caption}</Text> : null}
-        <View style={styles.controls}>
-          <Pressable onPress={() => goTo(index - 1)} disabled={index === 0} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Previous photo">
-            <Ionicons name="chevron-back" size={28} color={index === 0 ? '#666' : '#FFFFFF'} />
-          </Pressable>
-          <Pressable
-            onPress={() => goTo(index + 1)}
-            disabled={index === items.length - 1}
-            style={styles.iconButton}
-            accessibilityRole="button"
-            accessibilityLabel="Next photo"
-          >
-            <Ionicons name="chevron-forward" size={28} color={index === items.length - 1 ? '#666' : '#FFFFFF'} />
-          </Pressable>
-        </View>
-      </View>
+        {items.length > 1 ? (
+          <View style={styles.thumbs}>
+            {items.map((m, i) => (
+              <Pressable
+                key={m.id}
+                onPress={() => goTo(i)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: i === index }}
+                accessibilityLabel={`Photo ${i + 1} of ${items.length}`}
+              >
+                <Image source={getImage(m.image)} style={[styles.thumb, i === index ? styles.thumbActive : null]} />
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000000', justifyContent: 'center' },
   flex: { flex: 1 },
+  backdrop: { backgroundColor: '#000000' },
+  missing: { backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' },
   top: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.45)', paddingRight: 16 },
-  iconButton: { width: 48, height: 52, alignItems: 'center', justifyContent: 'center' },
-  sender: { color: '#FFFFFF', fontSize: 17, fontWeight: '500' },
-  date: { color: '#C8C8C8', fontSize: 13, marginTop: 1 },
+  iconButton: { width: 52, height: 56, alignItems: 'center', justifyContent: 'center' },
+  sender: { color: '#FFFFFF', fontSize: 18, fontWeight: '500' },
+  date: { color: '#C8C8C8', fontSize: 14, marginTop: 1 },
   counter: { color: '#FFFFFF', fontSize: 14 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 16, paddingTop: 10 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 16, paddingTop: 12, gap: 12 },
   caption: { color: '#FFFFFF', fontSize: 16, lineHeight: 22 },
-  controls: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  thumbs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  thumb: { width: THUMB, height: THUMB, borderRadius: 6, opacity: 0.5 },
+  thumbActive: { opacity: 1, borderWidth: 2, borderColor: '#FFFFFF' },
 });

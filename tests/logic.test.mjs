@@ -6,11 +6,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { appReducer } from '../src/context/appReducer.ts';
+import { appReducer, toggleReaction } from '../src/context/appReducer.ts';
 import { createSeedData, DEMO_CODE } from '../src/data/seed.ts';
 import { formatCount, formatDayLabel, initials } from '../src/utils/format.ts';
-import { lastActivity, messagesFor, search, sortedConversations } from '../src/utils/selectors.ts';
+import { emojiOnlyCount } from '../src/utils/emoji.ts';
+import { pickReply, typingTime } from '../src/utils/replies.ts';
+import { inFolder, lastActivity, messagesFor, messageSummary, search, sortedConversations } from '../src/utils/selectors.ts';
 import { formatFullPhone, isValidCode, slugify, validatePhone, validateTitle } from '../src/utils/validation.ts';
+import { formatDuration, makeWaveform } from '../src/utils/voice.ts';
 
 const NOW = new Date('2026-12-05T12:00:00').getTime();
 const seed = () => createSeedData(NOW);
@@ -173,8 +176,11 @@ test('global search groups chats and messages and handles no results', () => {
 });
 
 test('formatting helpers', () => {
-  assert.equal(formatCount(12480), '12.5K');
-  assert.equal(formatCount(2930), '2930');
+  assert.equal(formatCount(12480), '12.4K');
+  assert.equal(formatCount(2930), '2.9K');
+  assert.equal(formatCount(1020), '1K');
+  assert.equal(formatCount(999), '999');
+  assert.equal(formatCount(2500000), '2.5M');
   assert.equal(initials('Ava Thompson'), 'AT');
   assert.equal(formatDayLabel(NOW, NOW), 'Today');
   assert.equal(formatDayLabel(NOW - 86400000, NOW), 'Yesterday');
@@ -185,4 +191,136 @@ test('full phone number is grouped like the country example', () => {
   assert.equal(formatFullPhone('+1', '2025550123', '202 555 0123'), '+1 202 555 0123');
   assert.equal(formatFullPhone('+44', '7700900123', '7700 900123'), '+44 7700 900123');
   assert.equal(formatFullPhone('+44', '770090', '7700 900123'), '+44 7700 90');
+});
+
+// ---------------------------------------------------------------------------
+// Chat features: replies, reactions, media, voice, editing, folders
+// ---------------------------------------------------------------------------
+
+test('replies point to the original message and clear the draft', () => {
+  let data = seed();
+  data = appReducer(data, { type: 'SET_DRAFT', conversationId: 'chat-c-emma', text: 'Hello th' });
+  assert.equal(data.drafts['chat-c-emma'], 'Hello th');
+  const target = messagesFor(data, 'chat-c-emma').at(-1);
+  data = appReducer(data, { type: 'SEND_MESSAGE', conversationId: 'chat-c-emma', id: 'r-1', text: 'Yes!', date: NOW + 1, replyToId: target.id });
+  assert.equal(messagesFor(data, 'chat-c-emma').at(-1).replyToId, target.id);
+  assert.equal(data.drafts['chat-c-emma'], '');
+});
+
+test('message reactions: one per user, replace and remove', () => {
+  const start = [{ emoji: '👍', count: 3, chosen: false }];
+  const liked = toggleReaction(start, '👍');
+  assert.deepEqual(liked, [{ emoji: '👍', count: 4, chosen: true }]);
+  const swapped = toggleReaction(liked, '🔥');
+  assert.deepEqual(swapped, [{ emoji: '👍', count: 3, chosen: false }, { emoji: '🔥', count: 1, chosen: true }]);
+  assert.deepEqual(toggleReaction(swapped, '🔥'), start);
+});
+
+test('a sent photo appears in the chat and in its shared media; deleting removes both', () => {
+  let data = seed();
+  data = appReducer(data, { type: 'SEND_PHOTO', conversationId: 'chat-c-liam', id: 'ph-1', mediaId: 'md-new', image: 'beach', date: NOW + 1, caption: ' Look ' });
+  const message = messagesFor(data, 'chat-c-liam').at(-1);
+  assert.equal(message.mediaId, 'md-new');
+  assert.equal(message.text, 'Look');
+  assert.ok(data.media.some((m) => m.id === 'md-new' && m.conversationId === 'chat-c-liam'));
+  data = appReducer(data, { type: 'DELETE_MESSAGE', id: 'ph-1' });
+  assert.ok(!data.messages.some((m) => m.id === 'ph-1'));
+  assert.ok(!data.media.some((m) => m.id === 'md-new'));
+});
+
+test('voice messages have a stable waveform and a readable preview', () => {
+  assert.deepEqual(makeWaveform(5, 1), makeWaveform(5, 1));
+  assert.ok(makeWaveform(60, 3).every((h) => h > 0 && h <= 1));
+  assert.equal(formatDuration(65.9), '1:05');
+  let data = seed();
+  data = appReducer(data, { type: 'SEND_VOICE', conversationId: 'chat-c-liam', id: 'v-1', voice: { seconds: 3, waveform: makeWaveform(3, 1) }, date: NOW + 1 });
+  assert.equal(messageSummary(messagesFor(data, 'chat-c-liam').at(-1)), 'Voice message');
+});
+
+test('received messages count as unread only when the chat is closed', () => {
+  let data = seed();
+  const unread = () => data.conversations.find((c) => c.id === 'chat-c-emma').unreadCount;
+  const receive = (id, isOpen) => ({ type: 'RECEIVE_MESSAGE', conversationId: 'chat-c-emma', id, senderId: 'c-emma', text: 'Hi', date: NOW + 1, isOpen });
+  data = appReducer(data, receive('in-1', true));
+  assert.equal(unread(), 0);
+  data = appReducer(data, receive('in-2', false));
+  assert.equal(unread(), 1);
+  // A reply that arrives after the chat was deleted is dropped.
+  data = appReducer(data, { type: 'DELETE_CONVERSATIONS', ids: ['chat-c-emma'] });
+  assert.equal(appReducer(data, receive('in-3', false)), data);
+});
+
+test('editing marks the message; empty or unchanged edits do nothing visible', () => {
+  let data = seed();
+  data = appReducer(data, { type: 'SEND_MESSAGE', conversationId: 'chat-c-mia', id: 'e-1', text: 'Helo', date: NOW + 1 });
+  data = appReducer(data, { type: 'EDIT_MESSAGE', id: 'e-1', text: 'Hello' });
+  const m = data.messages.find((x) => x.id === 'e-1');
+  assert.equal(m.text, 'Hello');
+  assert.equal(m.isEdited, true);
+  assert.equal(appReducer(data, { type: 'EDIT_MESSAGE', id: 'e-1', text: '  ' }), data);
+});
+
+test('pinned message is cleared when that message is deleted', () => {
+  let data = seed();
+  const pinned = () => data.conversations.find((c) => c.id === 'g-study').pinnedMessageId;
+  assert.ok(data.messages.some((m) => m.id === pinned()), 'seeded pin exists');
+  data = appReducer(data, { type: 'DELETE_MESSAGE', id: pinned() });
+  assert.equal(pinned(), undefined);
+});
+
+test('chat list selection actions: pin, mute, unread, delete', () => {
+  let data = seed();
+  const ids = ['chat-c-liam', 'ch-green'];
+  const get = (id) => data.conversations.find((c) => c.id === id);
+  data = appReducer(data, { type: 'SET_PINNED', ids, pinned: true });
+  data = appReducer(data, { type: 'SET_MUTED', ids, muted: true });
+  assert.ok(ids.every((id) => get(id).pinned && get(id).muted));
+  data = appReducer(data, { type: 'SET_READ', ids, read: true });
+  assert.ok(ids.every((id) => get(id).unreadCount === 0));
+  data = appReducer(data, { type: 'SET_READ', ids: ['ch-green'], read: false });
+  assert.equal(get('ch-green').unreadCount, 1);
+  data = appReducer(data, { type: 'DELETE_CONVERSATIONS', ids });
+  assert.ok(ids.every((id) => !get(id)));
+  assert.ok(!data.posts.some((p) => p.channelId === 'ch-green'));
+});
+
+test('a cleared private chat stays in the chat list at the same place', () => {
+  assert.ok(messagesFor(seed(), 'chat-c-emma').length > 0);
+  const before = sortedConversations(seed()).map((c) => c.id);
+  const data = appReducer(seed(), { type: 'CLEAR_HISTORY', conversationId: 'chat-c-emma' });
+  assert.equal(messagesFor(data, 'chat-c-emma').length, 0);
+  assert.deepEqual(sortedConversations(data).map((c) => c.id), before);
+});
+
+test('clearing the history keeps the group but removes messages and media', () => {
+  const data = appReducer(seed(), { type: 'CLEAR_HISTORY', conversationId: 'g-study' });
+  assert.equal(messagesFor(data, 'g-study').length, 0);
+  assert.ok(!data.media.some((m) => m.conversationId === 'g-study'));
+  assert.ok(data.conversations.some((c) => c.id === 'g-study'));
+});
+
+test('folders split the chat list by kind without losing chats', () => {
+  const data = seed();
+  const count = (folder) => data.conversations.filter((c) => inFolder(c, folder)).length;
+  assert.equal(count('all'), data.conversations.length);
+  assert.equal(count('personal') + count('groups') + count('channels'), count('all'));
+});
+
+test('emoji-only detection', () => {
+  assert.equal(emojiOnlyCount('👋'), 1);
+  assert.equal(emojiOnlyCount('❤️ 🔥'), 2);
+  assert.equal(emojiOnlyCount('👩‍🎓'), 1, 'joined emoji count once');
+  assert.equal(emojiOnlyCount('🇵🇸'), 1, 'flags count once');
+  assert.equal(emojiOnlyCount('👍👍👍👍'), 0, 'more than three stay normal text');
+  assert.equal(emojiOnlyCount('hi 👋'), 0);
+  assert.equal(emojiOnlyCount('123'), 0, 'digits are not emoji');
+  assert.equal(emojiOnlyCount(''), 0);
+});
+
+test('simulated replies are predictable and match the topic', () => {
+  assert.equal(pickReply('text', 'Hello Emma', 0), pickReply('text', 'Hello Emma', 0));
+  assert.match(pickReply('text', 'coffee?', 0), /café|minutes/);
+  assert.notEqual(pickReply('text', 'zzz', 0), pickReply('text', 'zzz', 1), 'turns vary');
+  assert.match(pickReply('photo', '', 0), /photo/);
+  assert.ok(typingTime('x'.repeat(500)) <= 3200);
 });

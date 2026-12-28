@@ -1,15 +1,16 @@
 // Screen 02 — Phone Number
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import FloatingActionButton from '../components/FloatingActionButton';
+import NumberPad from '../components/NumberPad';
 import ScreenHeader from '../components/ScreenHeader';
 import { useAppearance } from '../context/AppearanceContext';
 import { COUNTRIES, Country, DEFAULT_COUNTRY } from '../data/countries';
 import type { ScreenProps } from '../navigation/types';
-import { formatFullPhone, onlyDigits, validatePhone } from '../utils/validation';
+import { formatFullPhone, groupDigits, onlyDigits, validatePhone } from '../utils/validation';
 
 export default function PhoneNumberScreen({ navigation }: ScreenProps<'PhoneNumber'>) {
   const { colors } = useAppearance();
@@ -17,6 +18,12 @@ export default function PhoneNumberScreen({ navigation }: ScreenProps<'PhoneNumb
   const [number, setNumber] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+
+  // Takes an update function, so quick taps on the number pad never lose a digit.
+  const change = (update: (current: string) => string) => {
+    setNumber((current) => onlyDigits(update(current)).slice(0, country.maxDigits));
+    setError(null);
+  };
 
   const submit = () => {
     const problem = validatePhone(number, country);
@@ -28,8 +35,7 @@ export default function PhoneNumberScreen({ navigation }: ScreenProps<'PhoneNumb
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <ScreenHeader title="Your phone number" />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.content}>
+      <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Text style={[styles.hint, { color: colors.textSecondary }]}>
             Please confirm your country code and enter your phone number.
           </Text>
@@ -52,16 +58,14 @@ export default function PhoneNumberScreen({ navigation }: ScreenProps<'PhoneNumb
               <Text style={[styles.code, { color: colors.text }]}>{country.dialCode}</Text>
             </View>
             <TextInput
-              value={number}
-              onChangeText={(t) => {
-                setNumber(onlyDigits(t));
-                setError(null);
-              }}
+              value={groupDigits(number, country.example)}
+              onChangeText={(value) => change(() => value)}
+              showSoftInputOnFocus={false} // the number pad below is used instead
+              cursorColor={colors.primary}
               placeholder={country.example}
               placeholderTextColor={colors.textSecondary}
               keyboardType="phone-pad"
               autoFocus
-              maxLength={country.maxDigits}
               style={[styles.numberInput, { color: colors.text, borderBottomColor: error ? colors.danger : colors.primary }]}
               accessibilityLabel="Phone number"
               onSubmitEditing={submit}
@@ -71,9 +75,9 @@ export default function PhoneNumberScreen({ navigation }: ScreenProps<'PhoneNumb
           <Text style={[styles.sample, { color: colors.textSecondary }]}>
             Demo: any valid number works, e.g. United States 2025550123.
           </Text>
-        </View>
-        <FloatingActionButton icon="arrow-forward" label="Continue" onPress={submit} />
-      </KeyboardAvoidingView>
+      </ScrollView>
+      <FloatingActionButton icon="arrow-forward" label="Continue" onPress={submit} inline />
+      <NumberPad onDigit={(d) => change((n) => n + d)} onBackspace={() => change((n) => n.slice(0, -1))} />
 
       {/* Country picker */}
       <Modal visible={pickerOpen} animationType="slide" onRequestClose={() => setPickerOpen(false)}>

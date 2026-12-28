@@ -5,12 +5,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { useAppearance } from '../context/AppearanceContext';
 import type { Conversation } from '../models/types';
 import { formatListDate } from '../utils/format';
 import type { LastActivity } from '../utils/selectors';
 import Avatar from './Avatar';
+import Icon from './Icon';
+import TypingLabel from './TypingLabel';
 
 interface Props {
   conversation: Conversation;
@@ -19,26 +22,41 @@ interface Props {
   last?: LastActivity;
   /** Private chats only: show the green online dot on the avatar. */
   online?: boolean;
+  /** Unsent text, shown as "Draft: ...". */
+  draft?: string;
+  /** Set while the other side is typing; the name is used in groups. */
+  typing?: { name?: string };
+  selected?: boolean;
   onPress: () => void;
+  onLongPress?: () => void;
 }
 
-export default function ConversationListItem({ conversation, title, avatar, last, online, onPress }: Props) {
+export default function ConversationListItem({ conversation, title, avatar, last, online, draft, typing, selected = false, onPress, onLongPress }: Props) {
   const { colors } = useAppearance();
   const { pinned, muted, unreadCount } = conversation;
 
-  let preview = last ? last.text : 'No messages yet';
+  let preview = last ? last.text : conversation.clearedAt ? 'History was cleared' : 'No messages yet';
   if (last && !last.text && last.hasPhoto) preview = 'Photo';
+  if (last?.hasVoice) preview = '🎤 Voice message';
 
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={300}
       android_ripple={{ color: colors.ripple }}
-      style={styles.row}
+      style={[styles.row, selected ? { backgroundColor: colors.ripple } : null]}
       accessibilityRole="button"
+      accessibilityState={{ selected }}
       accessibilityLabel={`${title}${unreadCount ? `, ${unreadCount} unread` : ''}`}
     >
       <View style={styles.avatar}>
         <Avatar image={avatar} id={conversation.id} name={title} size={54} online={online} ringColor={colors.background} />
+        {selected ? (
+          <Animated.View entering={ZoomIn.duration(140)} style={[styles.check, { backgroundColor: colors.badge, borderColor: colors.background }]}>
+            <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+          </Animated.View>
+        ) : null}
       </View>
       <View style={[styles.body, { borderBottomColor: colors.separator }]}>
         <View style={styles.topLine}>
@@ -58,17 +76,28 @@ export default function ConversationListItem({ conversation, title, avatar, last
           {last ? <Text style={[styles.time, { color: colors.textSecondary }]}>{formatListDate(last.date)}</Text> : null}
         </View>
         <View style={styles.bottomLine}>
-          <Text style={[styles.preview, { color: colors.textSecondary }]} numberOfLines={1}>
-            {last?.author ? <Text style={{ color: colors.nameMessage }}>{`${last.author}: `}</Text> : null}
-            {last?.hasPhoto ? <Text>🖼 </Text> : null}
-            {preview}
-          </Text>
+          {typing ? (
+            <View style={styles.flex}>
+              <TypingLabel name={typing.name} color={colors.primary} style={styles.typing} />
+            </View>
+          ) : draft ? (
+            <Text style={[styles.preview, { color: colors.textSecondary }]} numberOfLines={1}>
+              <Text style={{ color: colors.danger }}>Draft: </Text>
+              {draft}
+            </Text>
+          ) : (
+            <Text style={[styles.preview, { color: colors.textSecondary }]} numberOfLines={1}>
+              {last?.author ? <Text style={{ color: colors.nameMessage }}>{`${last.author}: `}</Text> : null}
+              {last?.hasPhoto ? <Text>🖼 </Text> : null}
+              {preview}
+            </Text>
+          )}
           {unreadCount > 0 ? (
             <View style={[styles.badge, { backgroundColor: muted ? colors.badgeMuted : colors.badge }]}>
               <Text style={styles.badgeText}>{unreadCount}</Text>
             </View>
           ) : pinned ? (
-            <Ionicons name="pin" size={18} color={colors.textSecondary} style={styles.pin} accessibilityLabel="Pinned" />
+            <Icon name="mci:pin" size={19} color={colors.badgeMuted} style={styles.pin} />
           ) : null}
         </View>
       </View>
@@ -88,6 +117,8 @@ const styles = StyleSheet.create({
   time: { fontSize: 13 },
   bottomLine: { flexDirection: 'row', alignItems: 'center', marginTop: 5 },
   preview: { flex: 1, fontSize: 15 },
+  typing: { fontSize: 15 },
+  check: { position: 'absolute', right: -3, bottom: -3, width: 23, height: 23, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
   badgeText: { color: '#FFFFFF', fontSize: 13, fontWeight: '500' },
   pin: { marginLeft: 8, transform: [{ rotate: '45deg' }] },

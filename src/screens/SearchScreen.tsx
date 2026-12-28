@@ -4,6 +4,7 @@ import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import Avatar from '../components/Avatar';
 import EmptyState from '../components/EmptyState';
+import HighlightedText from '../components/HighlightedText';
 import ScreenHeader from '../components/ScreenHeader';
 import SearchInput from '../components/SearchInput';
 import { useAppData } from '../context/AppDataContext';
@@ -48,16 +49,30 @@ export default function SearchScreen(_props: ScreenProps<'Search'>) {
         <Avatar image={conversationAvatar(data, item.conv)} id={item.conv.id} name={title} size={item.kind === 'chat' ? 46 : 50} />
         <View style={[styles.texts, { borderBottomColor: colors.separator }]}>
           <View style={styles.line}>
-            <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
-              {title}
-            </Text>
+            <HighlightedText
+              text={title}
+              query={item.kind === 'chat' ? query : ''}
+              color={colors.primary}
+              style={[styles.title, { color: colors.text }]}
+            />
             {item.kind === 'message' ? (
               <Text style={[styles.date, { color: colors.textSecondary }]}>{formatListDate(item.message.date)}</Text>
             ) : null}
           </View>
-          <Text style={[styles.sub, { color: colors.textSecondary }]} numberOfLines={1}>
-            {item.kind === 'message' ? item.message.text : item.conv.kind === 'channel' ? 'Channel' : item.conv.kind === 'group' ? 'Group' : 'Private chat'}
-          </Text>
+          <HighlightedText
+            text={
+              item.kind === 'message'
+                ? item.message.text
+                : item.conv.kind === 'channel'
+                  ? 'Channel'
+                  : item.conv.kind === 'group'
+                    ? 'Group'
+                    : 'Private chat'
+            }
+            query={item.kind === 'message' ? query : ''}
+            color={colors.primary}
+            style={[styles.sub, { color: colors.textSecondary }]}
+          />
         </View>
       </Pressable>
     );

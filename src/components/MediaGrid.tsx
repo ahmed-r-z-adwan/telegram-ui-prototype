@@ -1,12 +1,12 @@
 import React from 'react';
-import { FlatList, Image, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { FlatList, GestureResponderEvent, Image, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { getImage } from '../data/images';
 import type { MediaItem } from '../models/types';
 
 interface Props {
   items: MediaItem[];
-  onSelect: (item: MediaItem) => void;
+  onSelect: (item: MediaItem, event: GestureResponderEvent) => void;
   ListEmptyComponent?: React.ReactElement;
 }
 
@@ -26,7 +26,7 @@ export default function MediaGrid({ items, onSelect, ListEmptyComponent }: Props
       ListEmptyComponent={ListEmptyComponent}
       renderItem={({ item, index }) => (
         <Pressable
-          onPress={() => onSelect(item)}
+          onPress={(e) => onSelect(item, e)}
           style={{ marginRight: index % COLUMNS === COLUMNS - 1 ? 0 : GAP, marginBottom: GAP }}
           accessibilityRole="imagebutton"
           accessibilityLabel={item.caption ? `Photo: ${item.caption}` : `Photo ${index + 1}`}

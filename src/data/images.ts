@@ -34,6 +34,9 @@ const images: Record<string, ImageSourcePropType> = {
   notes: require('../../assets/media/notes.jpg'),
 };
 
+/** Pictures offered by the attachment sheet. */
+export const SAMPLE_PHOTOS = ['sunset', 'mountains', 'city', 'forest', 'desert', 'coffee', 'beach', 'flowers', 'whiteboard', 'notes'];
+
 export const wallpapers = {
   light: require('../../assets/wallpaper_light.jpg') as ImageSourcePropType,
   dark: require('../../assets/wallpaper_dark.jpg') as ImageSourcePropType,

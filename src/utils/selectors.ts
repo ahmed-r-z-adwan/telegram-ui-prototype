@@ -64,6 +64,7 @@ export interface LastActivity {
   isOutgoing: boolean;
   status?: Message['status'];
   hasPhoto: boolean;
+  hasVoice?: boolean;
 }
 
 /** Latest message or channel post, used by the chat-list preview. */
@@ -89,14 +90,35 @@ export function lastActivity(data: AppData, conv: Conversation): LastActivity | 
     isOutgoing,
     status: last.status,
     hasPhoto: !!last.mediaId,
+    hasVoice: !!last.voice,
   };
+}
+
+/** One-line description of a message: reply previews, pinned bar, forwards. */
+export function messageSummary(message: Pick<Message, 'text' | 'mediaId' | 'voice'>): string {
+  if (message.voice) return 'Voice message';
+  if (message.mediaId) return message.text ? `🖼 ${message.text}` : 'Photo';
+  return message.text;
+}
+
+/** Chat folders shown as tabs above the chat list. */
+export type FolderKey = 'all' | 'personal' | 'groups' | 'channels';
+
+const FOLDER_KIND: Record<Exclude<FolderKey, 'all'>, Conversation['kind']> = {
+  personal: 'private',
+  groups: 'group',
+  channels: 'channel',
+};
+
+export function inFolder(conv: Conversation, folder: FolderKey): boolean {
+  return folder === 'all' || conv.kind === FOLDER_KIND[folder];
 }
 
 /** Pinned first, then most recent activity first. */
 export function sortedConversations(data: AppData): Conversation[] {
-  const time = (c: Conversation) => lastActivity(data, c)?.date ?? c.createdAt;
+  const time = (c: Conversation) => lastActivity(data, c)?.date ?? c.clearedAt ?? c.createdAt;
   return [...data.conversations]
-    .filter((c) => c.kind !== 'private' || messagesFor(data, c.id).length > 0)
+    .filter((c) => c.kind !== 'private' || c.clearedAt !== undefined || messagesFor(data, c.id).length > 0)
     .sort((a, b) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       return time(b) - time(a);

@@ -2,7 +2,7 @@
  * Fictional demonstration dataset. Every name, number, message, file and
  * link here is invented. `createSeedData()` is also used by "Reset Demo Data".
  *
- * This file only imports types so it can be unit-tested with plain Node.
+ * It imports no React code, so it can be unit-tested with plain Node.
  */
 import type {
   AppData,
@@ -20,6 +20,9 @@ import type {
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
+
+/** Bar heights of the seeded voice message (made with makeWaveform(9, 7)). */
+const VOICE_WAVEFORM = [0.75, 0.62, 0.7, 0.77, 0.75, 0.51, 0.75, 0.55, 0.4, 0.3, 0.47, 0.42, 0.22, 0.45, 0.43, 0.69, 0.56, 0.79, 0.79, 0.67, 0.59, 0.88, 0.82, 0.39, 0.44, 0.58, 0.23, 0.32, 0.4, 0.5, 0.42, 0.46, 0.87, 0.72, 0.68, 0.82];
 
 export const DEMO_CODE = '12345';
 export const SAMPLE_PHONE = '+1 202 555 0123';
@@ -143,7 +146,7 @@ export function createSeedData(now: number = Date.now()): AppData {
       id: 'ch-photo',
       kind: 'channel',
       title: 'Photo Daily',
-      description: 'One calm picture every day. All images are illustrations.',
+      description: 'One calm picture every day.',
       avatar: 'photo_daily',
       username: 'photo_daily_demo',
       subscriberCount: 58210,
@@ -217,7 +220,7 @@ export function createSeedData(now: number = Date.now()): AppData {
     // Emma (pinned private chat with shared media)
     msg('chat-c-emma', 'c-emma', 'Look at this!', ago(6, 3, 1)),
     msg('chat-c-emma', 'c-emma', '', ago(6, 3), { mediaId: 'md-1' }),
-    msg('chat-c-emma', 'me', 'Wow, beautiful colours 😍', ago(6, 2, 50)),
+    msg('chat-c-emma', 'me', 'Wow, beautiful colours 😍', ago(6, 2, 50), { reactions: [{ emoji: '❤️', count: 1, chosen: false }] }),
     msg('chat-c-emma', 'me', '', ago(5, 2), { mediaId: 'md-2' }),
     msg('chat-c-emma', 'c-emma', 'Did you finish the Telegram UI assignment?', ago(1, 2)),
     msg('chat-c-emma', 'me', 'Almost! Only the appearance screen left.', ago(1, 1, 55)),
@@ -227,6 +230,8 @@ export function createSeedData(now: number = Date.now()): AppData {
     msg('chat-c-liam', 'me', 'Can you review my pull request?', ago(1, 5)),
     msg('chat-c-liam', 'c-liam', 'Sure, sending comments soon', ago(0, 1, 20)),
     msg('chat-c-liam', 'c-liam', 'Left 3 comments, mostly naming 👍', ago(0, 1, 5)),
+    msg('chat-c-mia', 'c-mia', 'Quick voice note about the icon set', ago(4, 7)),
+    msg('chat-c-mia', 'c-mia', '', ago(4, 6, 40), { voice: { seconds: 9, waveform: VOICE_WAVEFORM } }),
     // Sofia
     msg('chat-c-sofia', 'c-sofia', '', ago(3, 1), { mediaId: 'md-5' }),
     msg('chat-c-sofia', 'me', 'Next time I am coming with you!', ago(3, 0, 40)),
@@ -244,7 +249,13 @@ export function createSeedData(now: number = Date.now()): AppData {
     msg('g-study', 'c-omar', '', ago(1, 6), { mediaId: 'md-6' }),
     msg('g-study', 'c-sofia', '', ago(1, 4), { mediaId: 'md-7' }),
     msg('g-study', 'c-liam', 'Does the project need React Navigation or Expo Router?', ago(1, 3)),
-    msg('g-study', 'c-omar', 'Either is fine, but explain your choice in the video.', ago(1, 2, 45)),
+    msg('g-study', 'c-omar', 'Either is fine, but explain your choice in the video.', ago(1, 2, 45), {
+      replyToId: `m-${n}`, // the question right above
+      reactions: [
+        { emoji: '👍', count: 3, chosen: false },
+        { emoji: '🔥', count: 1, chosen: false },
+      ],
+    }),
     msg('g-study', 'me', 'I used React Navigation with a native stack.', ago(0, 1, 30)),
     msg('g-study', 'c-emma', 'Same here!', ago(0, 1, 10)),
     // Mobile Dev Team (muted, unread)
@@ -273,7 +284,7 @@ export function createSeedData(now: number = Date.now()): AppData {
     { id: 'p-1', channelId: 'ch-campus', text: 'The library will stay open until midnight during exam week.', date: ago(2, 3), views: 8421, reactions: reactions(312, 120, 44) },
     { id: 'p-2', channelId: 'ch-campus', text: 'New study rooms are open on the 3rd floor of the engineering building.', mediaId: 'md-p3', date: ago(0, 6), views: 5102, reactions: reactions(201, 88, 61) },
     { id: 'p-3', channelId: 'ch-campus', text: 'Reminder: course registration closes on Sunday at 23:59.', date: ago(0, 2), views: 2930, reactions: reactions(95, 12, 7) },
-    { id: 'p-4', channelId: 'ch-photo', text: 'Golden dunes. Illustration #214', mediaId: 'md-p1', date: ago(1, 2), views: 31220, reactions: reactions(1020, 2300, 640) },
+    { id: 'p-4', channelId: 'ch-photo', text: 'Golden dunes just before sunset. Photo #214', mediaId: 'md-p1', date: ago(1, 2), views: 31220, reactions: reactions(1020, 2300, 640) },
     { id: 'p-5', channelId: 'ch-photo', text: 'A quiet forest morning.', mediaId: 'md-p2', date: ago(0, 4), views: 18744, reactions: reactions(840, 1904, 310) },
     { id: 'p-6', channelId: 'ch-green', text: 'Tip #12: Bring a reusable bottle — there are free refill stations in every faculty.', date: ago(3), views: 2110, reactions: reactions(140, 60, 18) },
     { id: 'p-7', channelId: 'ch-green', text: 'Our campus garden this week 🌼', mediaId: 'md-p4', date: ago(2), views: 1987, reactions: reactions(110, 152, 20) },
@@ -297,6 +308,10 @@ export function createSeedData(now: number = Date.now()): AppData {
     { id: 'l-5', conversationId: 'g-dev', url: 'https://example.net/sprint-board', title: 'Sprint board', description: 'Fictional task board for the team.', date: ago(4) },
   ];
 
+  // The study group starts with a pinned message, like a real course group.
+  const study = groups.find((g) => g.id === 'g-study');
+  if (study) study.pinnedMessageId = messages.find((m) => m.text.startsWith('Either is fine'))?.id;
+
   return {
     session: { isSignedIn: false, phone: '' },
     me: {
@@ -315,5 +330,7 @@ export function createSeedData(now: number = Date.now()): AppData {
     media,
     files,
     links,
+    drafts: { 'chat-c-sofia': 'Saturday works! What time' },
+    simulateReplies: true,
   };
 }

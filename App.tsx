@@ -1,9 +1,13 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppDataProvider, useAppData } from './src/context/AppDataContext';
+import { ChatSimulatorProvider } from './src/context/ChatSimulatorContext';
 import { AppearanceProvider, useAppearance } from './src/context/AppearanceContext';
+import { DialogProvider } from './src/context/DialogContext';
+import { ThemeRevealProvider } from './src/context/ThemeRevealContext';
 import AppNavigator from './src/navigation/AppNavigator';
 
 /** Waits until saved data and appearance settings are loaded. */
@@ -17,21 +21,32 @@ function Root() {
       </View>
     );
   }
-  return <AppNavigator />;
+  return (
+    <ThemeRevealProvider>
+      <ChatSimulatorProvider>
+        <DialogProvider>
+          <AppNavigator />
+        </DialogProvider>
+      </ChatSimulatorProvider>
+    </ThemeRevealProvider>
+  );
 }
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <AppearanceProvider>
-        <AppDataProvider>
-          <Root />
-        </AppDataProvider>
-      </AppearanceProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={styles.flex}>
+      <SafeAreaProvider>
+        <AppearanceProvider>
+          <AppDataProvider>
+            <Root />
+          </AppDataProvider>
+        </AppearanceProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

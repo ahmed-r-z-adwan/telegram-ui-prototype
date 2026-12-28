@@ -18,17 +18,21 @@ A university course project that recreates **20 screens of Telegram for Android*
 | State | React Context + `useReducer` (app data) and Context + `useState` (appearance) |
 | Persistence | `@react-native-async-storage/async-storage` |
 | Styling | `StyleSheet`, theme palette in `src/theme/colors.ts` |
-| Icons | `@expo/vector-icons` (Ionicons) |
+| Animation and gestures | Reanimated 4, Gesture Handler 3 (all included in Expo Go) |
+| Icons | `@expo/vector-icons` (Ionicons and Material Community Icons) |
 | Tests | Node's built-in test runner (`node --test`), no extra dependency |
 
 ## Features
 
 - Simulated sign-in with a country picker, phone validation and the fixed code **12345**.
-- Chat list with pinned, unread and muted chats, a side menu, search and a compose button.
-- Private and group chats: bubbles, date separators, read ticks, sender names and colours, photo messages and a working composer. Sent messages are saved.
-- Profiles with notification switches, shared media (Media, Files, Links) and a swipeable media viewer.
+- Chat list with pinned, unread and muted chats, drafts, swipeable folders (All, Personal, Groups, Channels), a side menu, search and a compose button. Long-press a chat to pin, mute, mark or delete one or several.
+- Private and group chats: bubbles with tails, date separators, read ticks, sender names and colours, a pinned message, and a composer with an emoji keyboard, photos and simulated voice messages. Sent messages are saved.
+- Message actions: swipe left to reply, tap for the menu (react, reply, copy, forward, pin, edit, delete), double-tap for a heart.
+- **Simulated replies:** contacts show "typing" and answer. They can be switched off in Settings → Simulated Replies.
+- Profiles that fold into the app bar while scrolling and open the avatar as a full-width photo, with notification switches and shared media (Media, Files, Links).
+- A media viewer that grows out of the tapped photo, with paging, pinch and double-tap zoom, and drag to close.
 - Create groups (choose members, name) and channels (name, description, demo posts), with reactions.
-- Day and Night themes, 6 accent colours and message text size from 12 to 24 pt, applied everywhere and saved.
+- Day and Night themes, 6 accent colours and message text size from 12 to 24 pt, applied everywhere and saved. Changing the theme uses Telegram's circular animation.
 - Reset Demo Data and Log Out, so the full sign-in flow can always be shown again.
 
 ## The 20 screens
@@ -98,7 +102,7 @@ The app works offline after this. Only `npm install` and the first Expo Go downl
 ## Local data and persistence
 
 - `src/data/seed.ts` builds the starting dataset (`createSeedData()`).
-- `src/context/AppDataContext.tsx` keeps it in a `useReducer`. Every change goes through the reducer in `src/context/appReducer.ts`, and the state is saved to AsyncStorage under the key `tgdemo:data:v1`.
+- `src/context/AppDataContext.tsx` keeps it in a `useReducer`. Every change goes through the reducer in `src/context/appReducer.ts`, and the state is saved to AsyncStorage under the key `tgdemo:data:v2`.
 - `src/context/AppearanceContext.tsx` saves the theme, accent and text size under `tgdemo:appearance:v1`.
 - Screens receive **IDs** through navigation and look entities up in shared state through `src/utils/selectors.ts`. A message sent in one place therefore shows up everywhere: the chat, the chat-list preview and search.
 
@@ -112,16 +116,22 @@ src/
   components/           reusable UI: MessageBubble, ChatView, ScreenHeader, Avatar,
                         ConversationListItem, ContactListItem, MessageComposer,
                         DateSeparator, SearchInput, SettingsRow, MediaGrid,
-                        ChannelPost, PrimaryButton, FloatingActionButton, SideMenu, ...
-  context/              AppDataContext + appReducer, AppearanceContext
-  hooks/                useConversationNavigation (open the right chat screen)
+                        ChannelPost, PrimaryButton, FloatingActionButton, SideMenu,
+                        TabPager, PopupMenu, BottomSheet, SwipeToReply, EmojiPanel,
+                        ProfileHeader (collapsing), ZoomableImage, NumberPad, ...
+  context/              AppDataContext + appReducer, AppearanceContext,
+                        ChatSimulatorContext (typing and answers),
+                        ThemeRevealContext (theme animation), DialogContext
+  hooks/                useConversationNavigation, useChatMenu
   data/                 seed data, countries, image registry
   models/types.ts       User, Contact, Conversation, PrivateChat, Group, Channel,
                         Message, ChannelPost, MediaItem, AppearanceSettings ...
   theme/colors.ts       Day/Night palettes, accents, name colours
-  utils/                selectors (derived data, search), format, validation
+  utils/                selectors (derived data, search), format, validation,
+                        emoji, voice, replies, measure, haptics
 assets/                 avatars/, media/, icons/, wallpapers, app icons
-scripts/generate_assets.py   draws all images
+scripts/import_photos.py     cuts the picture sheets into avatars, photos and wallpapers
+scripts/generate_assets.py   draws group/channel avatars, logo and app icons
 tests/logic.test.mjs    unit tests
 docs/                   AI_USAGE.md, DEMO_GUIDE.md, FINAL_AUDIT.md, VISUAL_REFERENCE.md,
                         ai-evidence/, screenshots/
@@ -146,18 +156,20 @@ npm run lint
 npx expo-doctor
 ```
 
-On 2026-12-05 all four passed: 16/16 tests, no TypeScript errors, no ESLint errors, and 20/20 Expo Doctor checks. The independent audit, with PASS / FAIL / UNVERIFIED for every requirement, is in [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md).
+On 2026-12-27 all four passed: 29/29 tests, no TypeScript errors, no ESLint errors, and 20/20 Expo Doctor checks. The independent audit, with PASS / FAIL / UNVERIFIED for every requirement, is in [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md).
 
 ## Assets
 
-All images were drawn by `scripts/generate_assets.py` for this project: the avatars, photos, chat wallpapers, the paper-plane logo and the app icons. They are original and contain no third-party artwork or photos. Icons come from Ionicons via `@expo/vector-icons` (MIT licence). The logo is an original drawing in the Telegram style, not Telegram's official asset.
+The nine portraits, the ten shared photos and the line art of the chat wallpaper come from three picture sheets supplied by the student (`scripts/photo-sheets/`). `scripts/import_photos.py` cuts them, enlarges them and builds the day and night wallpapers on Telegram's default gradient colours. The group and channel avatars, the paper-plane logo and the app icons are drawn by `scripts/generate_assets.py`. Icons come from Ionicons (MIT) and Material Community Icons (Apache 2.0) via `@expo/vector-icons`. The logo is an original drawing in the Telegram style, not Telegram's official asset.
 
 ## Known limitations
 
-- This is a UI prototype only: no networking, real accounts, notifications, calls, voice messages, stickers, editing, deleting or replying.
-- The emoji button inserts 🙂. There is no emoji keyboard, no attachments and no microphone.
+- This is a UI prototype only: no networking, real accounts, notifications, calls or stickers.
+- Voice messages are simulated: holding the microphone measures the time and draws a waveform. No sound is recorded or played, and no permission is requested.
+- The attachment sheet offers the ten bundled pictures, not the phone's gallery.
+- Answers come from a small fixed list (`src/utils/replies.ts`), not from an AI.
 - Group and channel photos cannot be changed. New ones get coloured initials.
 - New channels start with 1 subscriber and two demo posts. Seeded channels are read-only (MUTE bar), like a subscriber's view.
-- "Read" ticks are simulated 1.5 s after sending.
+- "Read" ticks are simulated about one second after sending.
 - Colours and sizes come from the Telegram 12.2.0 source code, not from screenshots. Telegram 12.4 and newer use a white app bar by default; this prototype follows 12.2.0.
-- Tested on an Android emulator (Pixel 8 Pro, Android 16 image) in Expo Go. iOS and physical phones were not tested.
+- Tested on an Android emulator (Pixel 8 Pro, Android 16 image) in Expo Go, also at 360 dp width with the system font at 130%. iOS and physical phones were not tested.

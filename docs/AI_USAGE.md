@@ -45,23 +45,62 @@ The full master prompt, copied verbatim, is in [`ai-evidence/master-prompt.md`](
 | Area | Result in this prototype | Difference from real Telegram |
 |---|---|---|
 | Chat list | Blue app bar, hamburger + search, 54 dp avatars, bold names, grey preview, time, green unread / grey muted badges, pin icon, pencil FAB | Avatars are original illustrations; no archive or folders tabs |
-| Chats | Doodle wallpaper, white incoming and light-green outgoing bubbles with tail corner, time + ticks inside the bubble, date pills | Wallpaper is an original generated pattern, not Telegram's |
-| Groups | Coloured sender names, avatar at the end of each run, service message "You created the group" | No reply/forward features |
-| Channels | Wide posts with channel name, photo, view counter, reaction chips, MUTE bar | Reactions limited to 👍 ❤️ 🔥 |
-| Profiles and settings | Coloured header with large avatar, round action button on the edge, sectioned info rows, switches | Header does not collapse on scroll |
+| Chats | Doodle wallpaper, white incoming and light-green outgoing bubbles with tail corner, time + ticks inside the bubble, date pills | Wallpaper doodles are not Telegram's; the gradient colours are |
+| Groups | Coloured sender names, avatar at the end of each run, service message "You created the group", replies, forwards, pinned message | No topics or admin tools |
+| Channels | Wide posts with channel name, photo, view counter, reaction chips, MUTE bar | Channel posts offer 👍 ❤️ 🔥 |
+| Profiles and settings | Coloured header with large avatar, round action button on the edge, sectioned info rows, switches | Folding header and full-width photo are approximations of Telegram's motion |
 | Night theme | "Dark Blue" palette (`#1D2733`, `#242D39`, bubbles `#232E3B` / `#3E618A`) | Values from the 12.2.0 source |
 
 Emulator screenshots of every screen are in [`screenshots/`](screenshots/).
 
-## 5. Changes made by the student
+## 5. Second development session (2026-12-26)
 
-**None so far.** Every change listed above was made by the AI. If you change anything before you submit, add a row here, and mention it in the video:
+| Item | Value |
+|---|---|
+| Tool and model | Claude Code, Claude Opus 5.6 (`claude-opus-5-6`) |
+| Prompt | The student's own message, verbatim: [`ai-evidence/v2-prompt.md`](ai-evidence/v2-prompt.md) |
+| Who wrote the code | The AI. It chose the improvements, wrote them and tested them on the emulator. |
+| Research | One extra AI agent searched GitHub for suitable libraries. Its result: keep to the animation libraries that are included in Expo Go and write the components in this repository. |
+
+**How `MessageBubble` changed.** The component kept its idea (facts go in as props, the component decides how to draw them) and gained reply quotes, forwards, reactions, voice messages, large emoji and the curved tail. The full comparison with the first AI output is in [`ai-evidence/MessageBubble.v2.diff`](ai-evidence/MessageBubble.v2.diff).
+
+**Problems found while testing on the emulator, and what was changed**
+
+| Problem | Fix |
+|---|---|
+| The picture used by the theme animation was shifted upwards: Android's window height leaves out the system bars | Use the full window size (`useSafeAreaFrame`) in every overlay |
+| In that picture the app bar was drawn above the drawer | The chat list got its own layer |
+| A voice message was sent when Android took the touch for its back gesture | A cancelled touch now cancels the recording |
+| Forwarding to another chat could keep the text typed in the first one | Every chat has its own component instance (`key`) |
+| The last word of a message wrapped too early because of the invisible spacer | A zero-width space lets the spacer wrap alone |
+| A quick swipe between photos also counted as a tap and hid the bar with the name and "n of m" | A tap may not travel further than 12 dp (`ZoomableImage`) |
+| Clear History made a private chat disappear from the chat list | The chat keeps its place and shows "History was cleared"; a unit test covers it |
+| Status-bar icons were dark on the blue app bar of the sign-in screens | Only the Welcome screen uses dark icons |
+
+### Third session (2026-12-27): real-looking pictures
+
+| Item | Value |
+|---|---|
+| Tool and model | Claude Code, Claude Opus 5.6 (`claude-opus-5-6`) |
+| Request | The student supplied three picture sheets (nine portraits, ten photos, one page of line art) and asked for the weak points of the visuals to be polished. |
+| Who wrote the code | The AI: `scripts/import_photos.py`, the changes below, and the documentation. |
+
+| Problem found on the emulator | Fix |
+|---|---|
+| The chat wallpaper was drawn at the size of the image file, so only a corner of it was visible and the gradient looked flat | It now has the size of the window, and stays still when the keyboard opens (`ChatWallpaper.tsx`) |
+| Very fast taps on the sign-in number pad lost digits, because each tap added to the last value that had been drawn | Each tap now adds to the latest value (`PhoneNumberScreen.tsx`, `VerificationScreen.tsx`) |
+| Counters from 1,000 to 9,999 were not shortened, and larger ones were rounded | Same rule as `LocaleController.formatShortNumber` in Telegram 12.2.0: 2930 is "2.9K" (`format.ts`, unit test) |
+
+## 6. Changes made by the student
+
+On 2026-12-27 the student supplied the picture sheets in `scripts/photo-sheets/`. Every code change listed above was made by the AI. If you change anything before you submit, add a row here, and mention it in the video:
 
 | Date | File | What you changed and why |
 |---|---|---|
+| 2026-12-27 | `scripts/photo-sheets/portraits.png`, `photos.png`, `doodles.png` | Supplied the pictures used for avatars, shared photos and the wallpaper. Made with: **(student: write the tool here)** |
 | | | |
 
-## 6. If you need a separate prompt and output pair
+## 7. If you need a separate prompt and output pair
 
 Some instructors want a short, stand-alone prompt plus its answer. To capture a real one:
 

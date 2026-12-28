@@ -1,18 +1,26 @@
 import React from 'react';
-import { Image, StyleSheet, View, ViewStyle } from 'react-native';
+import { Image, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
 
 import { useAppearance } from '../context/AppearanceContext';
 import { wallpapers } from '../data/images';
 
-/** Telegram-like doodle wallpaper behind chats; switches with the theme. */
+/**
+ * Telegram-like doodle wallpaper behind chats; switches with the theme.
+ * It always has the size of the window, so it stays still when the keyboard
+ * or the emoji panel makes the chat shorter.
+ */
 export default function ChatWallpaper({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   const { settings } = useAppearance();
+  const { width, height } = useWindowDimensions();
   return (
     <View style={[styles.fill, style]}>
-      <Image source={wallpapers[settings.theme]} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      <Image source={wallpapers[settings.theme]} style={[styles.image, { width, height }]} resizeMode="cover" />
       {children}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ fill: { flex: 1 } });
+const styles = StyleSheet.create({
+  fill: { flex: 1, overflow: 'hidden' },
+  image: { position: 'absolute', top: 0, left: 0 },
+});

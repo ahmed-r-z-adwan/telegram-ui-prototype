@@ -9,6 +9,7 @@ import MessageBubble from '../components/MessageBubble';
 import ScreenHeader from '../components/ScreenHeader';
 import { SettingsSection } from '../components/SettingsRow';
 import { useAppearance } from '../context/AppearanceContext';
+import { useThemeReveal } from '../context/ThemeRevealContext';
 import type { ThemeMode } from '../models/types';
 import type { ScreenProps } from '../navigation/types';
 import { ACCENTS, buildPalette, TEXT_SIZE_MAX, TEXT_SIZE_MIN } from '../theme/colors';
@@ -17,7 +18,8 @@ const SIZES: number[] = [];
 for (let s = TEXT_SIZE_MIN; s <= TEXT_SIZE_MAX; s += 2) SIZES.push(s);
 
 export default function ChatAppearanceScreen(_props: ScreenProps<'ChatAppearance'>) {
-  const { colors, settings, setTheme, setAccent, setTextSize } = useAppearance();
+  const { colors, settings, setAccent, setTextSize } = useAppearance();
+  const { switchTheme } = useThemeReveal();
   // Fixed once so the preview times do not change on every render.
   const [now] = useState(() => Date.now());
 
@@ -26,7 +28,7 @@ export default function ChatAppearanceScreen(_props: ScreenProps<'ChatAppearance
     const active = settings.theme === mode;
     return (
       <Pressable
-        onPress={() => setTheme(mode)}
+        onPress={(e) => switchTheme(mode, { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })}
         style={styles.themeCardWrap}
         accessibilityRole="radio"
         accessibilityState={{ checked: active }}
@@ -53,9 +55,15 @@ export default function ChatAppearanceScreen(_props: ScreenProps<'ChatAppearance
           <ChatWallpaper>
             <View style={styles.previewInner}>
               <DateSeparator label="Today" />
-              <MessageBubble text="Good morning! 👋" date={now - 3600000} isOutgoing={false} senderName="Emma Wilson" senderColor="#E17076" />
-              <MessageBubble text="Are we still meeting at the library?" date={now - 3500000} isOutgoing={false} />
-              <MessageBubble text="Yes! See you at 10 📚" date={now - 3400000} isOutgoing status="read" />
+              <MessageBubble text="Good morning! 👋" date={now - 3600000} isOutgoing={false} senderName="Emma Wilson" senderColor="#C7508B" showTail={false} />
+              <MessageBubble text="Are we still meeting at the library?" date={now - 3500000} isOutgoing={false} joinsPrevious />
+              <MessageBubble
+                text="Yes! See you at 10 📚"
+                date={now - 3400000}
+                isOutgoing
+                status="read"
+                reply={{ name: 'Emma Wilson', text: 'Are we still meeting at the library?' }}
+              />
             </View>
           </ChatWallpaper>
         </View>
@@ -132,7 +140,7 @@ export default function ChatAppearanceScreen(_props: ScreenProps<'ChatAppearance
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingBottom: 32 },
-  preview: { height: 280, marginBottom: 10, overflow: 'hidden' },
+  preview: { minHeight: 280, marginBottom: 10, overflow: 'hidden' },
   previewInner: { flex: 1, justifyContent: 'flex-end', paddingBottom: 10 },
   sizeRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10 },
   smallA: { fontSize: 13, width: 18 },

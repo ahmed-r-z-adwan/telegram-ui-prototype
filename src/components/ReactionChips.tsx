@@ -14,12 +14,12 @@ interface Props {
   onPress?: (emoji: string) => void;
 }
 
-/** Row of reaction pills inside a message bubble. */
+/** Row of reaction pills inside a message bubble. A new one pops up; the lists skip that for old ones. */
 export default function ReactionChips({ reactions, color, onColor = '#FFFFFF', onPress }: Props) {
   return (
     <View style={styles.row}>
       {reactions.map((r) => (
-        <Animated.View key={r.emoji} entering={ZoomIn.springify().damping(14).stiffness(260)}>
+        <Animated.View key={r.emoji} entering={ZoomIn.springify().mass(1).damping(16).stiffness(260)}>
           <Pressable
             onPress={onPress ? () => onPress(r.emoji) : undefined}
             disabled={!onPress}

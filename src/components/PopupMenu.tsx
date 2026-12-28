@@ -63,11 +63,11 @@ export default function PopupMenu({ visible, anchor, items, onClose, reactions }
       <View style={[styles.block, { left, top, width: blockWidth }]} pointerEvents="box-none">
         {reactions ? (
           <Animated.View
-            entering={ZoomIn.springify().damping(18).stiffness(320)}
+            entering={ZoomIn.springify().mass(1).damping(18).stiffness(320)}
             style={[styles.reactions, { backgroundColor: colors.menu, alignSelf: fromRight ? 'flex-end' : 'flex-start' }]}
           >
             {reactions.emojis.map((emoji, i) => (
-              <Animated.View key={emoji} entering={ZoomIn.delay(30 + i * 22).springify().damping(13).stiffness(300)}>
+              <Animated.View key={emoji} entering={ZoomIn.delay(30 + i * 22).springify().mass(1).damping(16).stiffness(300)}>
                 <Pressable
                   onPress={() => run(() => reactions.onSelect(emoji))}
                   style={[styles.reaction, emoji === reactions.chosen ? { backgroundColor: colors.ripple } : null]}

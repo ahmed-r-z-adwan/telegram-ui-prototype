@@ -19,7 +19,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, { FadeInDown, useAnimatedReaction, ZoomIn, ZoomOut } from 'react-native-reanimated';
+import Animated, { FadeInDown, LayoutAnimationConfig, useAnimatedReaction, ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useAppData } from '../context/AppDataContext';
@@ -260,39 +260,42 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
     const replied = m.replyToId ? byId.get(m.replyToId) : undefined;
 
     const bubble = (
-      <MessageBubble
-        text={m.text}
-        date={m.date}
-        isOutgoing={isOutgoing}
-        status={isOutgoing ? m.status : undefined}
-        senderName={item.firstOfRun && sender ? fullName(sender) : undefined}
-        senderColor={sender ? nameColorForId(sender.id) : undefined}
-        image={media ? getImage(media.image) : undefined}
-        onImagePress={
-          media
-            ? (e) => measurePressed(e, (origin) => navigation.navigate('MediaViewer', { conversationId, mediaId: media.id, origin }))
-            : undefined
-        }
-        voice={m.voice}
-        reply={
-          m.replyToId
-            ? {
-                name: replied ? senderName(data, replied.senderId) : 'Deleted message',
-                text: replied ? messageSummary(replied) : 'This message is no longer available',
-                color: replied ? nameColorForId(replied.senderId) : undefined,
-              }
-            : undefined
-        }
-        onReplyPress={replied ? () => goToMessage(replied.id) : undefined}
-        forwardedFrom={m.forwardedFrom}
-        isEdited={m.isEdited}
-        reactions={m.reactions}
-        onReactionPress={(emoji) => react(m, emoji)}
-        showTail={item.lastOfRun}
-        joinsPrevious={!item.firstOfRun}
-        onPress={(e) => onBubblePress(m, e)}
-        onLongPress={(e) => openMenu(m, e)}
-      />
+      // Old reactions are simply there; only one that is added now pops up.
+      <LayoutAnimationConfig skipEntering>
+        <MessageBubble
+          text={m.text}
+          date={m.date}
+          isOutgoing={isOutgoing}
+          status={isOutgoing ? m.status : undefined}
+          senderName={item.firstOfRun && sender ? fullName(sender) : undefined}
+          senderColor={sender ? nameColorForId(sender.id) : undefined}
+          image={media ? getImage(media.image) : undefined}
+          onImagePress={
+            media
+              ? (e) => measurePressed(e, (origin) => navigation.navigate('MediaViewer', { conversationId, mediaId: media.id, origin }))
+              : undefined
+          }
+          voice={m.voice}
+          reply={
+            m.replyToId
+              ? {
+                  name: replied ? senderName(data, replied.senderId) : 'Deleted message',
+                  text: replied ? messageSummary(replied) : 'This message is no longer available',
+                  color: replied ? nameColorForId(replied.senderId) : undefined,
+                }
+              : undefined
+          }
+          onReplyPress={replied ? () => goToMessage(replied.id) : undefined}
+          forwardedFrom={m.forwardedFrom}
+          isEdited={m.isEdited}
+          reactions={m.reactions}
+          onReactionPress={(emoji) => react(m, emoji)}
+          showTail={item.lastOfRun}
+          joinsPrevious={!item.firstOfRun}
+          onPress={(e) => onBubblePress(m, e)}
+          onLongPress={(e) => openMenu(m, e)}
+        />
+      </LayoutAnimationConfig>
     );
 
     return (

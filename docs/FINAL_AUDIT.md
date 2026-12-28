@@ -1,5 +1,25 @@
 # Final Audit
 
+> **Update, 2026-12-28 (evening): real phone and speed.** The app was run in Expo Go on a Samsung Galaxy A53 (SM-A536E, Android 16, 120 Hz). The student used it by hand and recorded the screen; the AI measured it with Android's `dumpsys gfxinfo`. The problems and their causes are in `AI_USAGE.md` section 5.
+>
+> | Measured on the Galaxy A53 | Before | After |
+> |---|---|---|
+> | Scrolling a chat: median time per frame | 34 ms | 13–17 ms |
+> | Scrolling a chat: late frames | 79% | 8–21% |
+> | Scrolling the chat list: median time per frame | 20 ms | 11 ms |
+> | Scrolling the chat list: late frames | 32% | 6% |
+> | Opening a chat and going back: median time per frame | 26 ms | 21 ms |
+> | Opening a chat and going back: late frames | 55% | 40% |
+> | Tap on a chat until its first frame, development mode | 680–950 ms | 230–360 ms (first chat after the start: 470 ms) |
+> | The same in the optimized mode (`--no-dev --minify`) | not measured | 180–270 ms (first chat: 430 ms) |
+>
+> The frame values "before" are from the development mode and "after" from the optimized mode, so a part of the gain comes from the mode. In the development mode alone, scrolling a chat went from 34 ms to 14–18 ms. The opening times were measured just before the last small changes. A final change (old reactions no longer bounce when a chat opens) was measured on the emulator only: 13 drawn frames after opening a chat instead of about 125.
+>
+> - On the phone: no white frame in a recording of open, Back and quick double tap. Two and three quick taps on different chats, in both directions and at two speeds, opened only the last one, and Back returned to the list.
+> - On the emulator: one, two and three quick taps on different chats open only the last one; chat then Back, chat then tab, chat then Home; draft after closing the app from the background; photo viewer; double tap on Create Group and Create Channel; clear history, leave a group and a channel; five quick theme changes; Reset Demo Data; sign-in with a wrong and with the right code; swipe to reply.
+> - TypeScript 0 errors, ESLint 0 problems, unit tests **33/33**, Expo Doctor **20/20**.
+> - Still UNVERIFIED: iOS.
+
 > **Update, 2026-12-28. The visual baseline is now Telegram for Android 13.4.6.** The whole design was converted (see `AI_USAGE.md` section 5 and `VISUAL_REFERENCE.md`), so everything below that mentions 12.2.0, the side menu, the blue app bar or notification switches describes older versions. Checked again on the same emulator (Pixel 8 Pro, Expo Go), starting from Reset Demo Data:
 >
 > - All 20 screens and the new My Profile tab were opened; the screenshots in `docs/screenshots/` are from this check. Sending, simulated answers, a voice message, reply by swipe, the message menu, sharing a channel post, group and channel creation, chat selection, folder swipe and dragging the tab bar were exercised.
@@ -79,7 +99,7 @@ No Telegram screenshots were available or downloaded. The visual comparison is t
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Runs on a phone or emulator | PASS (emulator) | Physical phone: UNVERIFIED (section 6) |
+| Runs on a phone or emulator | PASS | Emulator, and a Galaxy A53 since 2026-12-28 |
 | Fictional contacts, chats, media; fixed code; local data; no backend | PASS | `src/data/seed.ts`, code `12345`, AsyncStorage only |
 | Correct contact, group or channel across related screens | PASS | Routes pass IDs only; checked on the emulator for chat → profile → media → viewer, group → info → media, channel → info |
 | One visual version followed consistently | PASS | Telegram Android 12.2.0 (section 1) |
@@ -122,7 +142,7 @@ Earlier audit fixes kept: removed dead code in `ConversationListItem.tsx` and `M
 | Item | File | Explanation | How to verify |
 |---|---|---|---|
 | Picture-by-picture match with Telegram 12.2.0 | all screens | No Telegram screenshots were available | Put screenshots of Telegram Android (Blue theme) in `docs/reference/` and compare each with this app |
-| Physical Android phone | — | Only the emulator was used | Scan the Expo QR code with Expo Go and run flows A–I in `REQUIREMENTS.md` |
+| Physical Android phone | — | Done on 2026-12-28 on a Galaxy A53, see the update at the top | — |
 | iOS | — | Not tested; the chosen reference is Android | Not required by the assignment |
 | Small screens and large system font | — | Only the Pixel 8 Pro size was used | Use a 360 dp-wide AVD or the largest Android font size; check Chat List, Private Chat, Settings for clipped text |
 | Instructor can open the links | — | The links do not exist yet | Open both links in a private browser window before submitting |

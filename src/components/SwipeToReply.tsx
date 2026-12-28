@@ -97,7 +97,7 @@ export function SwipeToReplyArea({ rowAt, onReply, children }: AreaProps) {
       armed.set(false);
       ready.set(false);
       offset.set(
-        withSpring(0, { damping: 22, stiffness: 260 }, (finished) => {
+        withSpring(0, { mass: 1, damping: 24, stiffness: 260 }, (finished) => {
           'worklet';
           if (finished) scheduleOnRN(release);
         }),

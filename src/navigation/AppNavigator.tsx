@@ -31,6 +31,7 @@ import SharedMediaScreen from '../screens/SharedMediaScreen';
 import VerificationScreen from '../screens/VerificationScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import { moved } from '../utils/stillness';
+import { OpeningChat } from './LateTap';
 import MainTabs from './MainTabs';
 import { newestTapRouter } from './newestTapRouter';
 import { SCREEN_CHANGE_MS, screenTransition } from './screenTransition';
@@ -69,15 +70,17 @@ export default function AppNavigator() {
             <Stack.Screen name="Main" component={MainTabs} />
             <Stack.Screen name="Search" component={SearchScreen} options={{ animation: 'fade' }} />
             <Stack.Screen name="NewMessage" component={NewMessageScreen} />
-            <Stack.Screen name="PrivateChat" component={PrivateChatScreen} />
+            <Stack.Group screenLayout={({ navigation, children }) => <OpeningChat getState={navigation.getState}>{children}</OpeningChat>}>
+              <Stack.Screen name="PrivateChat" component={PrivateChatScreen} />
+              <Stack.Screen name="GroupChat" component={GroupChatScreen} />
+              <Stack.Screen name="ChannelFeed" component={ChannelFeedScreen} />
+            </Stack.Group>
             <Stack.Screen name="ContactProfile" component={ContactProfileScreen} />
             <Stack.Screen name="SharedMedia" component={SharedMediaScreen} />
             <Stack.Screen name="MediaViewer" component={MediaViewerScreen} options={{ presentation: 'transparentModal', animation: 'none' }} />
-            <Stack.Screen name="GroupChat" component={GroupChatScreen} />
             <Stack.Screen name="GroupInfo" component={GroupInfoScreen} />
             <Stack.Screen name="SelectMembers" component={SelectMembersScreen} />
             <Stack.Screen name="GroupDetails" component={GroupDetailsScreen} />
-            <Stack.Screen name="ChannelFeed" component={ChannelFeedScreen} />
             <Stack.Screen name="ChannelInfo" component={ChannelInfoScreen} />
             <Stack.Screen name="NewChannel" component={NewChannelScreen} />
             <Stack.Screen name="ChatAppearance" component={ChatAppearanceScreen} />

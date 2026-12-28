@@ -9,6 +9,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { useAppearance } from '../context/AppearanceContext';
 import type { Conversation } from '../models/types';
+import { useLateTapRow } from '../navigation/LateTap';
 import { formatListDate } from '../utils/format';
 import type { LastActivity } from '../utils/selectors';
 import Avatar from './Avatar';
@@ -34,6 +35,7 @@ interface Props {
 export default function ConversationListItem({ conversation, title, avatar, last, online, draft, typing, selected = false, onPress, onLongPress }: Props) {
   const { colors } = useAppearance();
   const { pinned, muted, unreadCount } = conversation;
+  const row = useLateTapRow(onPress);
 
   let preview = last ? last.text : conversation.clearedAt ? 'History was cleared' : 'No messages yet';
   if (last && !last.text && last.hasPhoto) preview = 'Photo';
@@ -41,6 +43,7 @@ export default function ConversationListItem({ conversation, title, avatar, last
 
   return (
     <Pressable
+      ref={row}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={300}

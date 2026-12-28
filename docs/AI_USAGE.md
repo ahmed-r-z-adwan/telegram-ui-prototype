@@ -108,6 +108,29 @@ Emulator screenshots of every screen are in [`screenshots/`](screenshots/).
 | Titles were not centred next to the back button | The title layer covers the whole bar and keeps the same space on both sides (`ScreenHeader.tsx`) |
 | With large system text, letters such as "y" were cut in the chat list | Lines and rows have a minimum height instead of a fixed one (`ConversationListItem.tsx`) |
 
+### Fifth session (2026-12-28): test on a real phone, and speed
+
+| Item | Value |
+|---|---|
+| Tool and model | Claude Code, Claude Opus 5.6 (`claude-opus-5-6`) |
+| Request | The student used the app on his own phone (Samsung Galaxy A53, Android 16), recorded the screen, and reported what was wrong: slow opening, two chats on top of each other after quick taps, a white page on Back, the keyboard over the message field. He asked for one rule, "the newest action wins", and for a lighter app without a loss of quality. |
+| Who wrote the code | The AI found the causes, wrote the changes and measured them on the phone and on the emulator. New files: `newestTapRouter.ts`, `LateTap.tsx`, `screenTransition.ts`, `stillness.ts`, `useGlassScroll.ts`, `useCancelOnLeave.ts`, `KeyboardSpace.tsx`. |
+| Packages | Added `react-native-keyboard-controller` and `@react-navigation/stack` (it replaces `native-stack`); React Compiler switched on in `app.json` |
+
+| Problem | Cause and fix |
+|---|---|
+| Two chats opened on top of each other after two quick taps | The second tap arrived while the first screen was still opening. The router now replaces that screen (`newestTapRouter.ts`) |
+| With three quick taps, the third one hit a message of the second chat | A tap within 300 ms after a chat opens is handed down to the list, because nobody can react to a new screen that fast (`LateTap.tsx`) |
+| White page for about a quarter of a second on Back | The native stack lost the content of a closing screen. The new stack keeps it mounted until Telegram's own 150 ms transition is over (`screenTransition.ts`) |
+| Scrolling was heavy | The glass was blurred again in every frame. It now blurs only while the screen is still (`stillness.ts`) |
+| Chats opened slowly | Every message had its own swipe gesture. The list now has one gesture that looks up the row under the finger (`SwipeToReply.tsx`). Sheets and blur views are built when they are needed |
+| The phone kept drawing for five seconds after a chat with reactions was opened | Old reactions played their pop-up spring every time. Now only a new reaction pops up (`ChatView.tsx`, `ReactionChips.tsx`) |
+| The keyboard covered the message field | `KeyboardSpace.tsx` follows the height of the keyboard |
+| A draft was lost when the app was closed from the background | Android stops timers there, so the data is now saved at once (`AppDataContext.tsx`) |
+| A quick double tap on "Create Channel" made two channels | The action runs once (`NewChannelScreen.tsx`, `GroupDetailsScreen.tsx`) |
+
+The measurements are in [`FINAL_AUDIT.md`](FINAL_AUDIT.md).
+
 ## 6. Changes made by the student
 
 On 2026-12-27 the student supplied the picture sheets in `scripts/photo-sheets/`, and on 2026-12-28 chose the new reference version. Every code change listed above was made by the AI. If you change anything before you submit, add a row here, and mention it in the video:

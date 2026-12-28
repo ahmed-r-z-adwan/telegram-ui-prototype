@@ -1,6 +1,7 @@
 // Screen 16 — Channel Feed
 import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ChannelPost from '../components/ChannelPost';
@@ -144,21 +145,23 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
               if (item.type === 'date') return <DateSeparator label={item.label} />;
               const media = item.post.mediaId ? data.media.find((m) => m.id === item.post.mediaId) : undefined;
               return (
-                <ChannelPost
-                  post={item.post}
-                  channelTitle={channel.title}
-                  image={media ? getImage(media.image) : undefined}
-                  onImagePress={
-                    media
-                      ? (e) =>
-                          measurePressed(e, (origin) =>
-                            navigation.navigate('MediaViewer', { conversationId: channel.id, mediaId: media.id, origin }),
-                          )
-                      : undefined
-                  }
-                  onReact={(emoji) => dispatch({ type: 'TOGGLE_REACTION', postId: item.post.id, emoji })}
-                  onShare={() => setSharing(item.post)}
-                />
+                <LayoutAnimationConfig skipEntering>
+                  <ChannelPost
+                    post={item.post}
+                    channelTitle={channel.title}
+                    image={media ? getImage(media.image) : undefined}
+                    onImagePress={
+                      media
+                        ? (e) =>
+                            measurePressed(e, (origin) =>
+                              navigation.navigate('MediaViewer', { conversationId: channel.id, mediaId: media.id, origin }),
+                            )
+                        : undefined
+                    }
+                    onReact={(emoji) => dispatch({ type: 'TOGGLE_REACTION', postId: item.post.id, emoji })}
+                    onShare={() => setSharing(item.post)}
+                  />
+                </LayoutAnimationConfig>
               );
             }}
           />

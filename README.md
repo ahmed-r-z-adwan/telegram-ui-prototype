@@ -20,11 +20,12 @@ All pictures are emulator screenshots of this app. The rest are in [docs/screens
 |---|---|
 | Framework | React Native 0.88 with Expo SDK 58 (runs in Expo Go) |
 | Language | TypeScript (strict) |
-| Navigation | React Navigation 7: native stack, with bottom tabs for the four main screens |
+| Navigation | React Navigation 7: a stack with Telegram's own transition, and bottom tabs for the four main screens |
 | State | React Context + `useReducer` (app data) and Context + `useState` (appearance) |
 | Persistence | `@react-native-async-storage/async-storage` |
 | Styling | `StyleSheet`, theme palette in `src/theme/colors.ts` |
 | Animation and gestures | Reanimated 4, Gesture Handler 3 (all included in Expo Go) |
+| Keyboard | `react-native-keyboard-controller` (included in Expo Go) |
 | Glass and gradients | `expo-blur`, `expo-linear-gradient` (included in Expo Go) |
 | Icons | `@expo/vector-icons` (Ionicons and Material Community Icons) |
 | Tests | Node's built-in test runner (`node --test`), no extra dependency |
@@ -92,6 +93,8 @@ Then:
 
 The app works offline after this. Only `npm install` and the first Expo Go download need the internet.
 
+> Smoothest demo: `npx expo start --no-dev --minify` runs the app without the development checks. Expo Go stores this optimized version and may keep showing it after a code change; clear Expo Go's storage (Android Settings → Apps → Expo Go → Storage) to load the new one.
+
 > Tip for the video: Expo Go shows a floating gear ("Tools button") over the app. Open the Expo menu and switch **Tools button** off to hide it.
 
 ## Demo data
@@ -122,7 +125,7 @@ The app works offline after this. Only `npm install` and the first Expo Go downl
 App.tsx                 providers + wait for saved data
 src/
   navigation/           AppNavigator (sign-in stack vs main stack), MainTabs,
-                        route param types
+                        newestTapRouter, LateTap, screenTransition, route param types
   screens/              the 20 screens and My Profile, one file each
   components/           reusable UI: MessageBubble, ChatView, ScreenHeader, Avatar,
                         ConversationListItem, ContactListItem, MessageComposer,
@@ -134,13 +137,14 @@ src/
   context/              AppDataContext + appReducer, AppearanceContext,
                         ChatSimulatorContext (typing and answers), TabBarContext,
                         ThemeRevealContext (theme animation), DialogContext
-  hooks/                useConversationNavigation, useChatMenu
+  hooks/                useConversationNavigation, useChatMenu, useGlassScroll,
+                        useCancelOnLeave
   data/                 seed data, countries, image registry
   models/types.ts       User, Contact, Conversation, PrivateChat, Group, Channel,
                         Message, ChannelPost, MediaItem, AppearanceSettings ...
   theme/colors.ts       Day/Night palettes, accents, name colours
   utils/                selectors (derived data, search), format, validation,
-                        emoji, voice, replies, measure, haptics
+                        emoji, voice, replies, measure, haptics, stillness
 assets/                 avatars/, media/, icons/, wallpapers, app icons
 scripts/import_photos.py     cuts the picture sheets into avatars, photos and wallpapers
 scripts/generate_assets.py   draws group/channel avatars, logo and app icons
@@ -168,7 +172,7 @@ npm run lint
 npx expo-doctor
 ```
 
-On 2026-12-28 all four passed: 29/29 tests, no TypeScript errors, no ESLint errors, and 20/20 Expo Doctor checks. The independent audit, with PASS / FAIL / UNVERIFIED for every requirement, is in [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md).
+On 2026-12-28 all four passed: 33/33 tests, no TypeScript errors, no ESLint errors, and 20/20 Expo Doctor checks. The independent audit, with PASS / FAIL / UNVERIFIED for every requirement, is in [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md).
 
 ## Assets
 
@@ -184,4 +188,4 @@ The nine portraits, the ten shared photos and the line art of the chat wallpaper
 - New channels start with 1 subscriber and two demo posts. Seeded channels are read-only (Mute button), like a subscriber's view.
 - "Read" ticks are simulated about one second after sending.
 - The remaining differences from Telegram 13.4.6 are listed at the end of `docs/VISUAL_REFERENCE.md`.
-- Tested on an Android emulator (Pixel 8 Pro, Android 16 image) in Expo Go, also at 360 dp width with the system font at 130%. iOS and physical phones were not tested.
+- Tested in Expo Go on an Android emulator (Pixel 8 Pro, Android 16 image), also at 360 dp width with the system font at 130%, and on a Samsung Galaxy A53 (Android 16). iOS was not tested.

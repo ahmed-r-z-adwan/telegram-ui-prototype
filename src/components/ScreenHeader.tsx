@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 13.5, marginTop: 1 },
   titlePill: { height: PILL, flexDirection: 'row', alignItems: 'center', paddingLeft: 2, paddingRight: 16 },
   chatTitles: { flex: 1, marginLeft: 9 },
-  chatTitle: { fontSize: 17.5, fontWeight: '600' },
+  chatTitle: { textAlign: 'left', fontSize: 17.5, lineHeight: 22, fontWeight: '600' },
   actions: { height: PILL, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
   single: { width: PILL, justifyContent: 'center', paddingHorizontal: 0 },
   plain: { width: 38, height: PILL, alignItems: 'center', justifyContent: 'center' },

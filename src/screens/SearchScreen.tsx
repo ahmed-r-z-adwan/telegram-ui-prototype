@@ -7,6 +7,7 @@ import Avatar from '../components/Avatar';
 import EmptyState from '../components/EmptyState';
 import HighlightedText from '../components/HighlightedText';
 import { GlassScreen, useHeaderSpace } from '../components/Glass';
+import KeyboardSpace from '../components/KeyboardSpace';
 import ScreenHeader from '../components/ScreenHeader';
 import SearchInput from '../components/SearchInput';
 import { useAppData } from '../context/AppDataContext';
@@ -82,34 +83,37 @@ export default function SearchScreen(_props: ScreenProps<'Search'>) {
   };
 
   return (
-    <GlassScreen
-      background={colors.background}
-      header={
-        <ScreenHeader
-          title="Search"
-          center={<SearchInput value={query} onChangeText={setQuery} variant="header" autoFocus placeholder="Search Chats" />}
-        />
-      }
-    >
-      <SectionList
-        sections={sections}
-        keyExtractor={(item) => (item.kind === 'chat' ? `c-${item.conv.id}` : `m-${item.message.id}`)}
-        renderItem={renderRow}
-        renderSectionHeader={({ section }) => (
-          <Text style={[styles.section, { color: colors.primary }]}>{section.title}</Text>
-        )}
-        keyboardShouldPersistTaps="handled"
-        stickySectionHeadersEnabled={false}
-        contentContainerStyle={[space, sections.length === 0 ? styles.flexGrow : null]}
-        ListEmptyComponent={
-          query.trim() ? (
-            <EmptyState icon="search" title="No results" message={`No chats or messages match “${query.trim()}”. Try another name or word, e.g. “coffee”.`} />
-          ) : (
-            <EmptyState icon="search-outline" title="Search Telegram" message="Find chats, groups, channels and messages by typing a name or a word." />
-          )
+    <KeyboardSpace>
+      <GlassScreen
+        background={colors.background}
+        header={
+          <ScreenHeader
+            title="Search"
+            center={<SearchInput value={query} onChangeText={setQuery} variant="header" autoFocus placeholder="Search Chats" />}
+          />
         }
-      />
-    </GlassScreen>
+      >
+        <SectionList
+          sections={sections}
+          keyExtractor={(item) => (item.kind === 'chat' ? `c-${item.conv.id}` : `m-${item.message.id}`)}
+          renderItem={renderRow}
+          renderSectionHeader={({ section }) => (
+            <Text style={[styles.section, { color: colors.primary }]}>{section.title}</Text>
+          )}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          stickySectionHeadersEnabled={false}
+          contentContainerStyle={[space, sections.length === 0 ? styles.flexGrow : null]}
+          ListEmptyComponent={
+            query.trim() ? (
+              <EmptyState icon="search" title="No results" message={`No chats or messages match “${query.trim()}”. Try another name or word, e.g. “coffee”.`} />
+            ) : (
+              <EmptyState icon="search-outline" title="Search Telegram" message="Find chats, groups, channels and messages by typing a name or a word." />
+            )
+          }
+        />
+      </GlassScreen>
+    </KeyboardSpace>
   );
 }
 

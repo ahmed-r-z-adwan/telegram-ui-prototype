@@ -65,7 +65,10 @@ export default function BottomSheet({ visible, title, onClose, heightRatio = 0.6
         <Animated.View style={[StyleSheet.absoluteFill, styles.dim, dimStyle]}>
           <Pressable style={styles.root} onPress={onClose} accessibilityLabel="Close" />
         </Animated.View>
-        <Animated.View style={[styles.sheet, { height, backgroundColor: colors.background, paddingBottom: insets.bottom }, sheetStyle]}>
+        <Animated.View
+          pointerEvents={visible ? 'auto' : 'none'} // a quick second tap must not send twice
+          style={[styles.sheet, { height, backgroundColor: colors.background, paddingBottom: insets.bottom }, sheetStyle]}
+        >
           <GestureDetector gesture={drag}>
             <View style={styles.header}>
               <View style={[styles.handle, { backgroundColor: colors.badgeMuted }]} />

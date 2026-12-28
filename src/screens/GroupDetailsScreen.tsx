@@ -7,6 +7,7 @@ import CardRow from '../components/CardRow';
 import ContactListItem from '../components/ContactListItem';
 import FloatingActionButton from '../components/FloatingActionButton';
 import { GlassScreen, useHeaderSpace } from '../components/Glass';
+import KeyboardSpace from '../components/KeyboardSpace';
 import ScreenHeader from '../components/ScreenHeader';
 import { SettingsSection } from '../components/SettingsRow';
 import { makeId, timestamp, useAppData } from '../context/AppDataContext';
@@ -38,51 +39,53 @@ export default function GroupDetailsScreen({ navigation, route }: ScreenProps<'G
   };
 
   return (
-    <GlassScreen
-      background={colors.sectionBackground}
-      header={<ScreenHeader title="New Group" />}
-      overlay={<FloatingActionButton icon="checkmark" label="Create group" onPress={create} />}
-    >
-      <FlatList
-        data={members}
-        keyExtractor={(c) => c.id}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: top, paddingBottom: 96 }}
-        ListHeaderComponent={
-          <>
-            <SettingsSection>
-              <View style={styles.top}>
-                <View style={[styles.photo, { backgroundColor: colors.button }]} accessibilityLabel="Group photo placeholder">
-                  <Ionicons name="camera" size={26} color="#FFFFFF" />
+    <KeyboardSpace>
+      <GlassScreen
+        background={colors.sectionBackground}
+        header={<ScreenHeader title="New Group" />}
+        overlay={<FloatingActionButton icon="checkmark" label="Create group" onPress={create} />}
+      >
+        <FlatList
+          data={members}
+          keyExtractor={(c) => c.id}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingTop: top, paddingBottom: 96 }}
+          ListHeaderComponent={
+            <>
+              <SettingsSection>
+                <View style={styles.top}>
+                  <View style={[styles.photo, { backgroundColor: colors.button }]} accessibilityLabel="Group photo placeholder">
+                    <Ionicons name="camera" size={26} color="#FFFFFF" />
+                  </View>
+                  <TextInput
+                    value={name}
+                    onChangeText={(t) => {
+                      setName(t);
+                      setError(null);
+                    }}
+                    placeholder="Enter group name"
+                    placeholderTextColor={colors.textSecondary}
+                    cursorColor={colors.primary}
+                    maxLength={MAX_TITLE_LENGTH}
+                    autoFocus
+                    style={[styles.input, { color: colors.text }]}
+                    accessibilityLabel="Group name"
+                    onSubmitEditing={create}
+                  />
                 </View>
-                <TextInput
-                  value={name}
-                  onChangeText={(t) => {
-                    setName(t);
-                    setError(null);
-                  }}
-                  placeholder="Enter group name"
-                  placeholderTextColor={colors.textSecondary}
-                  cursorColor={colors.primary}
-                  maxLength={MAX_TITLE_LENGTH}
-                  autoFocus
-                  style={[styles.input, { color: colors.text }]}
-                  accessibilityLabel="Group name"
-                  onSubmitEditing={create}
-                />
-              </View>
-            </SettingsSection>
-            {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-            <Text style={[styles.section, { color: colors.textSecondary }]}>{plural(members.length, 'member', 'members')}</Text>
-          </>
-        }
-        renderItem={({ item, index }) => (
-          <CardRow first={index === 0} last={index === members.length - 1}>
-            <ContactListItem contact={item} />
-          </CardRow>
-        )}
-      />
-    </GlassScreen>
+              </SettingsSection>
+              {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+              <Text style={[styles.section, { color: colors.textSecondary }]}>{plural(members.length, 'member', 'members')}</Text>
+            </>
+          }
+          renderItem={({ item, index }) => (
+            <CardRow first={index === 0} last={index === members.length - 1}>
+              <ContactListItem contact={item} />
+            </CardRow>
+          )}
+        />
+      </GlassScreen>
+    </KeyboardSpace>
   );
 }
 

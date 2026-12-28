@@ -5,15 +5,18 @@
  * last message can still be scrolled clear of the glass.
  */
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppearance } from '../context/AppearanceContext';
 import ChatWallpaper from './ChatWallpaper';
 import { EdgeFade, GlassScreen, useHeaderSpace } from './Glass';
+import KeyboardSpace from './KeyboardSpace';
 import { PINNED_BAR_HEIGHT } from './PinnedMessageBar';
 
 interface Props {
+  /** Every touch on the screen, before the part under it reacts. */
+  onTouchStart?: () => void;
   header: React.ReactNode;
   /** Pinned message pill under the header. */
   pinned?: React.ReactNode;
@@ -27,7 +30,7 @@ interface Props {
 /** Edge colours of the two wallpapers, for the fades at the top and bottom. */
 export const WALLPAPER_EDGE = { light: '#C9D6A9', dark: '#151E27' } as const;
 
-export default function ChatFrame({ header, pinned, dock, aboveDock, children }: Props) {
+export default function ChatFrame({ onTouchStart, header, pinned, dock, aboveDock, children }: Props) {
   const { colors } = useAppearance();
   const insets = useSafeAreaInsets();
   const headerSpace = useHeaderSpace();
@@ -36,7 +39,7 @@ export default function ChatFrame({ header, pinned, dock, aboveDock, children }:
   const top = headerSpace + (pinned ? PINNED_BAR_HEIGHT + 6 : 0);
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardSpace onTouchStart={onTouchStart}>
       <GlassScreen
         background={edge}
         header={header}
@@ -58,12 +61,11 @@ export default function ChatFrame({ header, pinned, dock, aboveDock, children }:
       >
         <ChatWallpaper>{children({ top, bottom: dockHeight })}</ChatWallpaper>
       </GlassScreen>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   pinned: { position: 'absolute', left: 7, right: 7 },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });

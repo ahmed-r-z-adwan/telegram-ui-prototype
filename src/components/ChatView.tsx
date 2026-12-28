@@ -8,8 +8,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as Clipboard from 'expo-clipboard';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AppState,
   FlatList,
   GestureResponderEvent,
   Pressable,
@@ -74,7 +75,9 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
   const [menu, setMenu] = useState<{ message: Message; x: number; y: number } | null>(null);
   const [forwarding, setForwarding] = useState<Message | null>(null);
   const [highlighted, setHighlighted] = useState<string | null>(null);
-  const lastTap = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const lastTap = useRef<{ id: string; at: number } | null>(null);
+  const menuTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const jumpTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Messages that arrive while the chat is open slide in; older ones do not.
   const [openedAt] = useState(() => Date.now());
@@ -128,6 +131,17 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
   const [listHeight, setListHeight] = useState(height);
   const gradientList = useMemo(() => ({ scroll, height: listHeight }), [scroll, listHeight]);
   const scrollToEnd = () => listRef.current?.scrollToOffset({ offset: 0, animated: true });
+
+  // The newest touch wins: it cancels a menu or a jump that is still waiting.
+  const cancelWaiting = useCallback(() => {
+    clearTimeout(menuTimer.current);
+    clearTimeout(jumpTimer.current);
+  }, []);
+  useFocusEffect(useCallback(() => cancelWaiting, [cancelWaiting]));
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', cancelWaiting);
+    return () => sub.remove();
+  }, [cancelWaiting]);
 
   const goToMessage = (id: string) => {
     const index = items.findIndex((i) => i.key === id);
@@ -188,18 +202,15 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
   // One tap opens the menu, two quick taps add a heart (Telegram's gesture).
   const onBubblePress = (m: Message, e: GestureResponderEvent) => {
     const { pageX, pageY } = e.nativeEvent;
-    if (lastTap.current?.id === m.id) {
-      clearTimeout(lastTap.current.timer);
+    const before = lastTap.current;
+    if (before?.id === m.id && Date.now() - before.at < DOUBLE_TAP_MS + 100) {
       lastTap.current = null;
       hapticImpact();
       react(m, DEFAULT_REACTION);
       return;
     }
-    const timer = setTimeout(() => {
-      lastTap.current = null;
-      setMenu({ message: m, x: pageX, y: pageY });
-    }, DOUBLE_TAP_MS);
-    lastTap.current = { id: m.id, timer };
+    lastTap.current = { id: m.id, at: Date.now() };
+    menuTimer.current = setTimeout(() => setMenu({ message: m, x: pageX, y: pageY }), DOUBLE_TAP_MS);
   };
 
   const menuItems = (m: Message): PopupItem[] => {
@@ -315,6 +326,7 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
   return (
     <>
       <ChatFrame
+        onTouchStart={cancelWaiting}
         header={header}
         aboveDock={downButton}
         pinned={
@@ -362,7 +374,7 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
               // Rows have different heights: jump close first, then precisely.
               onScrollToIndexFailed={({ index, averageItemLength }) => {
                 listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: true });
-                setTimeout(() => listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 }), 250);
+                jumpTimer.current = setTimeout(() => listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 }), 250);
               }}
             />
           </GradientListContext.Provider>

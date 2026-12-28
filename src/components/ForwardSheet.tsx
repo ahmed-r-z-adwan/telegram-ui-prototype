@@ -51,5 +51,5 @@ export default function ForwardSheet({ visible, onClose, onSelect }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', height: 62, paddingHorizontal: 20, gap: 16 },
-  name: { flex: 1, fontSize: 16, fontWeight: '500' },
+  name: { flex: 1, textAlign: 'left', fontSize: 16, fontWeight: '500' },
 });

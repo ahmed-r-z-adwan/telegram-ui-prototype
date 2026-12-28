@@ -8,7 +8,7 @@
  */
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { BackHandler, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, BackHandler, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -80,18 +80,24 @@ export default function MessageComposer({
     return () => clearTimeout(timer);
   }, [contextId]);
 
-  // Save the draft when the chat is left.
+  // Save the draft when the chat or the app is left.
   const draft = useRef({ text, onSaveDraft, editingId });
   useEffect(() => {
     draft.current = { text, onSaveDraft, editingId };
   });
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const save = () => {
       const last = draft.current;
       if (!last.editingId) last.onSaveDraft?.(last.text.trim());
-    },
-    [],
-  );
+    };
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') save();
+    });
+    return () => {
+      sub.remove();
+      save();
+    };
+  }, []);
 
   // The back button closes the emoji panel before it leaves the chat.
   useEffect(() => {
@@ -286,7 +292,7 @@ const styles = StyleSheet.create({
   context: { flexDirection: 'row', alignItems: 'center', height: 48, paddingTop: 4 },
   contextIcon: { width: 46, height: 44, alignItems: 'center', justifyContent: 'center' },
   contextTitle: { fontSize: 14, fontWeight: '500' },
-  contextText: { fontSize: 14, marginTop: 1 },
+  contextText: { textAlign: 'left', fontSize: 14, marginTop: 1 },
   recording: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
   dot: { width: 10, height: 10, borderRadius: 5, marginRight: 10 },
   timer: { fontSize: 16, minWidth: 58, fontVariant: ['tabular-nums'] },

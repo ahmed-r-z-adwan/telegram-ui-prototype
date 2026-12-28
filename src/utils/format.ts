@@ -65,11 +65,18 @@ export function plural(n: number, one: string, many: string): string {
   return `${formatThousands(n)} ${n === 1 ? one : many}`;
 }
 
+/** True when a line of the text is written from right to left (Arabic, Hebrew). */
+export function hasRtlLine(text: string): boolean {
+  // The first letter decides the direction of a line, as in Android's text layout.
+  return text.split('\n').some((line) => /^[^\p{L}]*[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/u.test(line));
+}
+
 /** Initials for avatars without a photo: "Ava Thompson" -> "AT". */
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';
   const first = Array.from(parts[0])[0] ?? '';
   const second = parts.length > 1 ? Array.from(parts[parts.length - 1])[0] ?? '' : '';
-  return (first + second).toUpperCase();
+  // The invisible mark keeps two Arabic letters from joining into one shape.
+  return (hasRtlLine(first) && second ? `${first}\u200C${second}` : first + second).toUpperCase();
 }

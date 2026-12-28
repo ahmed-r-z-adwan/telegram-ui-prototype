@@ -15,12 +15,17 @@ import ChatListScreen from '../screens/ChatListScreen';
 import ContactsScreen from '../screens/ContactsScreen';
 import MyProfileScreen from '../screens/MyProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
-import type { MainTabParamList } from './types';
+import type { MainTabParamList, ScreenProps } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-export default function MainTabs() {
+export default function MainTabs({ navigation: stack }: ScreenProps<'Main'>) {
   const target: GlassTargetRef = useRef(null);
+  const openTab = (tabs: { navigate: (name: keyof MainTabParamList) => void }) => (name: keyof MainTabParamList) => {
+    // The newest tap wins: a chat that is still opening gives way to the tab.
+    if (!stack.isFocused()) stack.popTo('Main');
+    tabs.navigate(name);
+  };
   return (
     <TabBarProvider>
       <Tab.Navigator
@@ -33,7 +38,7 @@ export default function MainTabs() {
               {children}
             </BlurTargetView>
             <GlassTarget target={target}>
-              <MainTabBar index={state.index} onSelect={(name) => navigation.navigate(name)} />
+              <MainTabBar index={state.index} onSelect={openTab(navigation)} />
             </GlassTarget>
           </View>
         )}

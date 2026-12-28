@@ -27,7 +27,7 @@ import {
 import { useAppearance } from '../context/AppearanceContext';
 import type { MessageStatus, Reaction, VoiceNote } from '../models/types';
 import { emojiOnlyCount } from '../utils/emoji';
-import { formatTime } from '../utils/format';
+import { formatTime, hasRtlLine } from '../utils/format';
 import { BubbleFill, GradientTail } from './BubbleFill';
 import BubbleTail from './BubbleTail';
 import ReactionChips from './ReactionChips';
@@ -104,6 +104,9 @@ export default function MessageBubble({
   const photoOnly = !!image && !text;
   const bigEmoji = image || reply || forwardedFrom ? 0 : emojiOnlyCount(text);
   const hasReactions = !!reactions && reactions.length > 0;
+  // The last line of Arabic text ends on the left, so the time gets a line of its own.
+  const timeBelow = hasRtlLine(text);
+  const startsRtl = timeBelow && hasRtlLine(text.trimStart().split('\n')[0]);
   // Photos and big emoji put the time on a small dark pill.
   const floatingTime = photoOnly || bigEmoji > 0;
   const photoWidth = Math.min(width * 0.7, 320);
@@ -215,14 +218,15 @@ export default function MessageBubble({
           {/* Text + time/ticks footer */}
           {text ? (
             <View style={image ? styles.padded : null}>
-              <Text style={{ color: textColor, fontSize: settings.textSize, lineHeight: settings.textSize * 1.3 }}>
+              <Text style={{ color: textColor, fontSize: settings.textSize, lineHeight: settings.textSize * 1.3, textAlign: startsRtl ? 'right' : 'left' }}>
                 {text}
                 {/* Invisible spacer so the time never covers the last line. The zero-width space
                     lets it wrap alone, so the last word is not pulled down with it. */}
-                {hasReactions ? null : (
+                {hasReactions || timeBelow ? null : (
                   <Text style={styles.spacer}>{'\u200B' + '\u00A0'.repeat((isOutgoing ? 19 : 13) + (isEdited ? 12 : 0))}</Text>
                 )}
               </Text>
+              {timeBelow && !hasReactions ? <View style={styles.timeLine} /> : null}
             </View>
           ) : null}
 
@@ -264,9 +268,10 @@ const styles = StyleSheet.create({
   replyWithImage: { margin: 6 },
   replyFill: { opacity: 0.12 },
   replyBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3 },
-  replyName: { fontSize: 14, fontWeight: '500' },
-  replyText: { fontSize: 14, marginTop: 1 },
+  replyName: { textAlign: 'left', fontSize: 14, fontWeight: '500' },
+  replyText: { textAlign: 'left', fontSize: 14, marginTop: 1 },
   spacer: { fontSize: 12, color: 'transparent' },
+  timeLine: { height: 14 },
   meta: { flexDirection: 'row', alignItems: 'center' },
   metaFloating: { backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1 },
   metaOnPhoto: { position: 'absolute', right: 8, bottom: 8 },

@@ -223,6 +223,7 @@ export function appReducer(state: AppData, action: AppAction): AppData {
         media: state.media.filter(kept),
         files: state.files.filter(kept),
         links: state.links.filter(kept),
+        drafts: Object.fromEntries(Object.entries(state.drafts).filter(([id]) => !action.ids.includes(id))),
       };
     }
 

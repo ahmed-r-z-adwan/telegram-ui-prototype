@@ -29,35 +29,40 @@ export function ThemeRevealProvider({ children }: { children: React.ReactNode })
   const { settings, setTheme } = useAppearance();
   const { width, height } = useSafeAreaFrame();
   const rootRef = useRef<React.ComponentRef<typeof View>>(null);
-  const busy = useRef(false);
+  /** The theme that is on its way; undefined when nothing is running. */
+  const wanted = useRef<ThemeMode | undefined>(undefined);
   const [shot, setShot] = useState<{ uri: string; from: Point; theme: ThemeMode } | null>(null);
   const scale = useSharedValue(1);
 
   const finish = useCallback(() => {
     setShot(null);
-    busy.current = false;
+    wanted.current = undefined;
   }, []);
 
   const switchTheme = useCallback(
     (theme: ThemeMode, from?: Point) => {
-      if (busy.current || theme === settings.theme) return;
-      if (!from) {
-        setTheme(theme);
+      if (theme === (wanted.current ?? settings.theme)) return;
+      // A second tap cancels the running change and takes effect at once.
+      if (wanted.current) finish();
+      else if (from) {
+        wanted.current = theme;
+        captureRef(rootRef, { format: 'jpg', quality: 0.92, result: 'tmpfile' })
+          .then((uri) => {
+            if (wanted.current !== theme) return;
+            scale.set(1);
+            setShot({ uri, from, theme });
+          })
+          // No picture, no animation: the theme still changes.
+          .catch(() => {
+            if (wanted.current !== theme) return;
+            setTheme(theme);
+            wanted.current = undefined;
+          });
         return;
       }
-      busy.current = true;
-      captureRef(rootRef, { format: 'jpg', quality: 0.92, result: 'tmpfile' })
-        .then((uri) => {
-          scale.set(1);
-          setShot({ uri, from, theme });
-        })
-        // No picture, no animation: the theme still changes.
-        .catch(() => {
-          setTheme(theme);
-          busy.current = false;
-        });
+      setTheme(theme);
     },
-    [settings.theme, setTheme, scale],
+    [settings.theme, setTheme, scale, finish],
   );
 
   // Once the picture covers the app the theme changes, unseen.

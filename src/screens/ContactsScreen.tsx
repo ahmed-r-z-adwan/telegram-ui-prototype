@@ -6,6 +6,7 @@ import CardRow from '../components/CardRow';
 import ContactListItem from '../components/ContactListItem';
 import EmptyState from '../components/EmptyState';
 import { GlassScreen, useHeaderSpace } from '../components/Glass';
+import KeyboardSpace from '../components/KeyboardSpace';
 import ScreenHeader from '../components/ScreenHeader';
 import SearchInput from '../components/SearchInput';
 import { useAppData } from '../context/AppDataContext';
@@ -41,36 +42,39 @@ export default function ContactsScreen(_props: TabScreenProps<'Contacts'>) {
   }, [data.contacts, query]);
 
   return (
-    <GlassScreen
-      background={colors.sectionBackground}
-      header={<ScreenHeader title="Contacts" subtitle={`${data.contacts.length} contacts`} showBack={false} />}
-    >
-      <SectionList
-        sections={sections}
-        keyExtractor={(c) => c.id}
-        contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}
-        ListHeaderComponent={
-          <>
-            <SearchInput value={query} onChangeText={setQuery} placeholder="Search contacts" onGrey />
-            {sections.length > 0 ? <CardRow first>{null}</CardRow> : null}
-          </>
-        }
-        ListFooterComponent={sections.length > 0 ? <CardRow last>{null}</CardRow> : undefined}
-        renderSectionHeader={({ section }) => (
-          <CardRow>
-            <Text style={[styles.letter, { color: colors.primary }]}>{section.title}</Text>
-          </CardRow>
-        )}
-        renderItem={({ item }) => (
-          <CardRow>
-            <ContactListItem contact={item} onPress={() => openContactChat(item.id)} />
-          </CardRow>
-        )}
-        stickySectionHeadersEnabled={false}
-        keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={<EmptyState icon="person-outline" title="No contacts found" message="Try a different name." />}
-      />
-    </GlassScreen>
+    <KeyboardSpace>
+      <GlassScreen
+        background={colors.sectionBackground}
+        header={<ScreenHeader title="Contacts" subtitle={`${data.contacts.length} contacts`} showBack={false} />}
+      >
+        <SectionList
+          sections={sections}
+          keyExtractor={(c) => c.id}
+          contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}
+          ListHeaderComponent={
+            <>
+              <SearchInput value={query} onChangeText={setQuery} placeholder="Search contacts" onGrey />
+              {sections.length > 0 ? <CardRow first>{null}</CardRow> : null}
+            </>
+          }
+          ListFooterComponent={sections.length > 0 ? <CardRow last>{null}</CardRow> : undefined}
+          renderSectionHeader={({ section }) => (
+            <CardRow>
+              <Text style={[styles.letter, { color: colors.primary }]}>{section.title}</Text>
+            </CardRow>
+          )}
+          renderItem={({ item }) => (
+            <CardRow>
+              <ContactListItem contact={item} onPress={() => openContactChat(item.id)} />
+            </CardRow>
+          )}
+          stickySectionHeadersEnabled={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          ListEmptyComponent={<EmptyState icon="person-outline" title="No contacts found" message="Try a different name." />}
+        />
+      </GlassScreen>
+    </KeyboardSpace>
   );
 }
 

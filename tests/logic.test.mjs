@@ -6,10 +6,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { StackRouter } from '@react-navigation/routers';
+
 import { appReducer, toggleReaction } from '../src/context/appReducer.ts';
 import { createSeedData, DEMO_CODE } from '../src/data/seed.ts';
-import { formatCount, formatDayLabel, initials } from '../src/utils/format.ts';
+import { formatCount, formatDayLabel, hasRtlLine, initials } from '../src/utils/format.ts';
 import { emojiOnlyCount } from '../src/utils/emoji.ts';
+import { newestTapRouter } from '../src/navigation/newestTapRouter.ts';
 import { pickReply, typingTime } from '../src/utils/replies.ts';
 import { inFolder, lastActivity, messagesFor, messageSummary, search, sortedConversations } from '../src/utils/selectors.ts';
 import { formatFullPhone, isValidCode, slugify, validatePhone, validateTitle } from '../src/utils/validation.ts';
@@ -306,6 +309,14 @@ test('folders split the chat list by kind without losing chats', () => {
   assert.equal(count('personal') + count('groups') + count('channels'), count('all'));
 });
 
+test('right-to-left lines are found', () => {
+  assert.equal(hasRtlLine('مرحبا'), true);
+  assert.equal(hasRtlLine('123 مرحبا!'), true, 'digits do not decide the direction');
+  assert.equal(hasRtlLine('Hello\nمرحبا'), true, 'any line counts');
+  assert.equal(hasRtlLine('Hello مرحبا'), false, 'the first letter decides');
+  assert.equal(hasRtlLine('OK 👍'), false);
+});
+
 test('emoji-only detection', () => {
   assert.equal(emojiOnlyCount('👋'), 1);
   assert.equal(emojiOnlyCount('❤️ 🔥'), 2);
@@ -323,4 +334,43 @@ test('simulated replies are predictable and match the topic', () => {
   assert.notEqual(pickReply('text', 'zzz', 0), pickReply('text', 'zzz', 1), 'turns vary');
   assert.match(pickReply('photo', '', 0), /photo/);
   assert.ok(typingTime('x'.repeat(500)) <= 3200);
+});
+
+// --- The newest tap wins -------------------------------------------------------
+function stack(...names) {
+  let background = false;
+  const original = StackRouter({});
+  const router = { ...original, ...newestTapRouter(() => background)(original) };
+  const options = { routeNames: ['Main', 'Chat', 'Profile', 'Viewer'], routeParamList: {}, routeGetIdList: {} };
+  let state = {
+    ...original.getInitialState(options),
+    routes: names.map((name) => ({ key: `${name}-1`, name })),
+    index: names.length - 1,
+  };
+  const act = (type, source, name, params) => {
+    state = router.getStateForAction(state, { type, source: `${source}-1`, payload: name ? { name, params } : undefined }, options) ?? state;
+    return state.routes.map((r) => r.name + (r.params?.id ?? '')).join(' > ');
+  };
+  return { act, leaveApp: () => (background = true) };
+}
+
+test('a second tap replaces the screen that was still opening', () => {
+  const nav = stack('Main');
+  assert.equal(nav.act('NAVIGATE', 'ChatList', 'Chat', { id: 1 }), 'Main > Chat1');
+  assert.equal(nav.act('NAVIGATE', 'ChatList', 'Chat', { id: 2 }), 'Main > Chat2');
+  assert.equal(nav.act('NAVIGATE', 'ChatList', 'Profile'), 'Main > Profile');
+  assert.equal(nav.act('NAVIGATE', 'ChatList', 'Profile'), 'Main > Profile', 'the same tap twice opens it once');
+});
+
+test('an old action does nothing after its screen or the app was left', () => {
+  const nav = stack('Main', 'Chat', 'Profile');
+  assert.equal(nav.act('GO_BACK', 'Profile'), 'Main > Chat');
+  assert.equal(nav.act('NAVIGATE', 'Profile', 'Viewer'), 'Main > Chat', 'Profile is closed');
+  assert.equal(nav.act('GO_BACK', 'Profile'), 'Main > Chat', 'closing twice closes one screen');
+  nav.leaveApp();
+  assert.equal(nav.act('NAVIGATE', 'Chat', 'Viewer'), 'Main > Chat', 'nothing opens in the background');
+});
+
+test('going back closes the screen that asked, not the one above it', () => {
+  assert.equal(stack('Main', 'Viewer', 'Profile').act('GO_BACK', 'Viewer'), 'Main > Profile');
 });

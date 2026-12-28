@@ -4,13 +4,15 @@
  * from the Chat List leaves the app instead of returning to the code screen.
  * "Main" holds the four tabs (MainTabs.tsx); chats and details open above it.
  */
-import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
+import { AppState } from 'react-native';
 
 import { useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
+import { useCancelOnLeave } from '../hooks/useCancelOnLeave';
 import ChannelFeedScreen from '../screens/ChannelFeedScreen';
 import ChannelInfoScreen from '../screens/ChannelInfoScreen';
 import ChatAppearanceScreen from '../screens/ChatAppearanceScreen';
@@ -29,14 +31,18 @@ import SharedMediaScreen from '../screens/SharedMediaScreen';
 import VerificationScreen from '../screens/VerificationScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import MainTabs from './MainTabs';
+import { newestTapRouter } from './newestTapRouter';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+const newestTapWins = newestTapRouter(() => AppState.currentState === 'background');
 
 export default function AppNavigator() {
   const { data } = useAppData();
   const { colors } = useAppearance();
   const signedIn = data.session.isSignedIn;
+  const navigationRef = useNavigationContainerRef<RootStackParamList>();
+  const onStateChange = useCancelOnLeave(navigationRef);
 
   const base = colors.mode === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -45,10 +51,10 @@ export default function AppNavigator() {
   };
 
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer ref={navigationRef} theme={navTheme} onStateChange={onStateChange}>
       {/* The bars are glass now, so the icons follow the theme. */}
       <StatusBar style={colors.mode === 'dark' ? 'light' : 'dark'} />
-      <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+      <Stack.Navigator UNSTABLE_router={newestTapWins} screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
         {signedIn ? (
           <>
             <Stack.Screen name="Main" component={MainTabs} />

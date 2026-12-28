@@ -44,6 +44,6 @@ const styles = StyleSheet.create({
   line: { width: 3, height: 32, borderRadius: 2, marginRight: 10 },
   texts: { flex: 1 },
   title: { fontSize: 14, fontWeight: '600' },
-  text: { fontSize: 14, marginTop: 1 },
+  text: { textAlign: 'left', fontSize: 14, marginTop: 1 },
   close: { width: 46, height: PINNED_BAR_HEIGHT, alignItems: 'center', justifyContent: 'center' },
 });

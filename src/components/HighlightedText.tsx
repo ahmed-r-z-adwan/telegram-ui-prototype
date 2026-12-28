@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleProp, Text, TextStyle } from 'react-native';
+import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 
 interface Props {
   text: string;
@@ -14,7 +14,7 @@ export default function HighlightedText({ text, query, color, style }: Props) {
   const at = q ? text.toLowerCase().indexOf(q) : -1;
   if (at < 0) {
     return (
-      <Text style={style} numberOfLines={1}>
+      <Text style={[style, styles.left]} numberOfLines={1}>
         {text}
       </Text>
     );
@@ -22,7 +22,7 @@ export default function HighlightedText({ text, query, color, style }: Props) {
   // Long messages start shortly before the match, so the match is visible.
   const from = at > 24 ? at - 16 : 0;
   return (
-    <Text style={style} numberOfLines={1}>
+    <Text style={[style, styles.left]} numberOfLines={1}>
       {from > 0 ? '...' : ''}
       {text.slice(from, at)}
       <Text style={{ color }}>{text.slice(at, at + q.length)}</Text>
@@ -30,3 +30,5 @@ export default function HighlightedText({ text, query, color, style }: Props) {
     </Text>
   );
 }
+
+const styles = StyleSheet.create({ left: { textAlign: 'left' } });

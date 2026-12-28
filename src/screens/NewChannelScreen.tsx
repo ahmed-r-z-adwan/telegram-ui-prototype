@@ -1,9 +1,10 @@
 // Screen 18 — New Channel
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import KeyboardSpace from '../components/KeyboardSpace';
 import PrimaryButton from '../components/PrimaryButton';
 import { GlassScreen, useHeaderSpace } from '../components/Glass';
 import ScreenHeader from '../components/ScreenHeader';
@@ -39,7 +40,7 @@ export default function NewChannelScreen({ navigation }: ScreenProps<'NewChannel
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardSpace>
       <GlassScreen
         background={colors.sectionBackground}
         header={<ScreenHeader title="New Channel" />}
@@ -88,12 +89,11 @@ export default function NewChannelScreen({ navigation }: ScreenProps<'NewChannel
           <Text style={[styles.help, { color: colors.textSecondary }]}>You can provide an optional description for your channel.</Text>
         </ScrollView>
       </GlassScreen>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   photo: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
   input: { flex: 1, fontSize: 18, paddingVertical: 10 },

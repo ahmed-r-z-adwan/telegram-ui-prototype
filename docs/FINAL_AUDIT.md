@@ -4,16 +4,17 @@
 >
 > | Measured on the Galaxy A53 | Before | After |
 > |---|---|---|
-> | Scrolling a chat: median time per frame | 34 ms | 13–17 ms |
-> | Scrolling a chat: late frames | 79% | 8–21% |
-> | Scrolling the chat list: median time per frame | 20 ms | 11 ms |
-> | Scrolling the chat list: late frames | 32% | 6% |
-> | Opening a chat and going back: median time per frame | 26 ms | 21 ms |
-> | Opening a chat and going back: late frames | 55% | 40% |
+> | Scrolling a chat: median time per frame | 34 ms | 15–16 ms |
+> | Scrolling a chat: late frames | 79% | 4–7% |
+> | Scrolling the chat list: median time per frame | 20 ms | 13 ms |
+> | Scrolling the chat list: late frames | 32% | 9% |
+> | Opening a chat and going back: median time per frame | 26 ms | 19 ms |
+> | Opening a chat and going back: late frames | 55% | 43% |
+> | Frames drawn in the 6 s after a chat with reactions opens | about 260 | 43 |
 > | Tap on a chat until its first frame, development mode | 680–950 ms | 230–360 ms (first chat after the start: 470 ms) |
 > | The same in the optimized mode (`--no-dev --minify`) | not measured | 180–270 ms (first chat: 430 ms) |
 >
-> The frame values "before" are from the development mode and "after" from the optimized mode, so a part of the gain comes from the mode. In the development mode alone, scrolling a chat went from 34 ms to 14–18 ms. The opening times were measured just before the last small changes. A final change (old reactions no longer bounce when a chat opens) was measured on the emulator only: 13 drawn frames after opening a chat instead of about 125.
+> The frame values "before" are from the development mode and "after" from the optimized mode, so a part of the gain comes from the mode. In the development mode alone, scrolling a chat went from 34 ms to 14–18 ms. The opening times were measured just before the last small changes.
 >
 > - On the phone: no white frame in a recording of open, Back and quick double tap. Two and three quick taps on different chats, in both directions and at two speeds, opened only the last one, and Back returned to the list.
 > - On the emulator: one, two and three quick taps on different chats open only the last one; chat then Back, chat then tab, chat then Home; draft after closing the app from the background; photo viewer; double tap on Create Group and Create Channel; clear history, leave a group and a channel; five quick theme changes; Reset Demo Data; sign-in with a wrong and with the right code; swipe to reply.

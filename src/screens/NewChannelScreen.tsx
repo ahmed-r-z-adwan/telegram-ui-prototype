@@ -1,6 +1,6 @@
 // Screen 18 — New Channel
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,7 @@ import { makeId, timestamp, useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
 import type { ScreenProps } from '../navigation/types';
 import { MAX_TITLE_LENGTH, slugify, validateTitle } from '../utils/validation';
+import { glassScroll } from '../utils/stillness';
 
 export default function NewChannelScreen({ navigation }: ScreenProps<'NewChannel'>) {
   const { dispatch } = useAppData();
@@ -23,10 +24,12 @@ export default function NewChannelScreen({ navigation }: ScreenProps<'NewChannel
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  const created = useRef(false);
   const create = () => {
     const problem = validateTitle(title, 'channel');
     setError(problem);
-    if (problem) return;
+    if (problem || created.current) return;
+    created.current = true; // a quick second tap must not create it again
     const id = makeId('ch');
     dispatch({
       type: 'CREATE_CHANNEL',
@@ -50,7 +53,7 @@ export default function NewChannelScreen({ navigation }: ScreenProps<'NewChannel
           </View>
         }
       >
-        <ScrollView contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 90 }} keyboardShouldPersistTaps="handled">
+        <ScrollView {...glassScroll} contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 90 }} keyboardShouldPersistTaps="handled">
           <SettingsSection>
             <View style={styles.top}>
               <View style={[styles.photo, { backgroundColor: colors.button }]} accessibilityLabel="Channel photo placeholder">

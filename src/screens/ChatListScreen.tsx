@@ -1,8 +1,18 @@
 // Screen 04 — Chat List (floating search, folder tabs, selection mode)
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, FlatList, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { BackHandler, FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  interpolate,
+  SharedValue,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import Avatar from '../components/Avatar';
 import ConversationListItem from '../components/ConversationListItem';
@@ -21,6 +31,7 @@ import { TAB_BAR_HEIGHT, TAB_BAR_MARGIN, useTabBar, useTabBarSpace } from '../co
 import { useThemeReveal } from '../context/ThemeRevealContext';
 import { removeLabel } from '../hooks/useChatMenu';
 import { useConversationNavigation } from '../hooks/useConversationNavigation';
+import { useGlassScroll } from '../hooks/useGlassScroll';
 import type { Conversation } from '../models/types';
 import type { TabScreenProps } from '../navigation/types';
 import { plural } from '../utils/format';
@@ -57,7 +68,6 @@ export default function ChatListScreen({ navigation }: TabScreenProps<'ChatList'
   const { openConversation } = useConversationNavigation();
   const [selected, setSelected] = useState<string[]>([]);
   const [fabHidden, setFabHidden] = useState(false);
-  const lastOffset = useRef(0);
   /** 1 = the title row is folded away and only search and folders stay. */
   const folded = useSharedValue(0);
 
@@ -106,24 +116,30 @@ export default function ChatListScreen({ navigation }: TabScreenProps<'ChatList'
     });
   };
 
-  const fold = (on: boolean) => folded.set(withTiming(on ? 1 : 0, { duration: 240 }));
-
-  // The title row and the compose button leave while scrolling down and return on the way up.
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = e.nativeEvent.contentOffset.y;
-    const delta = y - lastOffset.current;
-    if (Math.abs(delta) < 6) return;
-    lastOffset.current = y;
-    const down = delta > 0 && y > 40;
-    setFabHidden(down);
-    fold(down && !selecting);
-  };
 
   const typingIn = (c: Conversation) => {
     const contactId = typing[c.id];
     if (!contactId) return undefined;
     return { name: c.kind === 'group' ? findContact(data, contactId)?.firstName : undefined };
   };
+
+  const renderRow = ({ item }: { item: Conversation }) => (
+    <ConversationListItem
+      conversation={item}
+      title={conversationTitle(data, item)}
+      avatar={conversationAvatar(data, item)}
+      last={lastActivity(data, item)}
+      online={item.kind === 'private' && !!findContact(data, item.contactId)?.isOnline}
+      draft={data.drafts[item.id]}
+      typing={typingIn(item)}
+      selected={selected.includes(item.id)}
+      onPress={() => (selecting ? toggle(item.id) : openConversation(item.id))}
+      onLongPress={() => {
+        hapticImpact();
+        toggle(item.id);
+      }}
+    />
+  );
 
   const titleRow = useAnimatedStyle(() => ({
     opacity: interpolate(folded.get(), [0, 0.7], [1, 0], 'clamp'),
@@ -221,7 +237,7 @@ export default function ChatListScreen({ navigation }: TabScreenProps<'ChatList'
           locked={selecting}
           onChange={() => {
             setFabHidden(false);
-            fold(false);
+            folded.set(withTiming(0, FOLD_TIME));
           }}
           fadeHeight={0}
           renderHeader={renderHeader}
@@ -235,31 +251,13 @@ export default function ChatListScreen({ navigation }: TabScreenProps<'ChatList'
             />
           }
           renderPage={(folder) => (
-            <FlatList
-              data={conversations.filter((c) => inFolder(c, folder))}
-              keyExtractor={(c) => c.id}
-              onScroll={onScroll}
-              scrollEventThrottle={32}
-              contentContainerStyle={[styles.list, { paddingTop: headerSpace, paddingBottom: tabBarSpace + 12 }]}
-              scrollIndicatorInsets={{ top: headerSpace }}
-              ListEmptyComponent={<EmptyState icon="chatbubbles-outline" title="No chats here" message="Chats of this folder will appear here." />}
-              renderItem={({ item }) => (
-                <ConversationListItem
-                  conversation={item}
-                  title={conversationTitle(data, item)}
-                  avatar={conversationAvatar(data, item)}
-                  last={lastActivity(data, item)}
-                  online={item.kind === 'private' && !!findContact(data, item.contactId)?.isOnline}
-                  draft={data.drafts[item.id]}
-                  typing={typingIn(item)}
-                  selected={selected.includes(item.id)}
-                  onPress={() => (selecting ? toggle(item.id) : openConversation(item.id))}
-                  onLongPress={() => {
-                    hapticImpact();
-                    toggle(item.id);
-                  }}
-                />
-              )}
+            <FolderList
+              chats={conversations.filter((c) => inFolder(c, folder))}
+              space={{ top: headerSpace, bottom: tabBarSpace + 12 }}
+              folded={folded}
+              canFold={!selecting}
+              onDirection={setFabHidden}
+              renderItem={renderRow}
             />
           )}
         />
@@ -267,10 +265,58 @@ export default function ChatListScreen({ navigation }: TabScreenProps<'ChatList'
   );
 }
 
+interface FolderListProps {
+  chats: Conversation[];
+  space: { top: number; bottom: number };
+  folded: SharedValue<number>;
+  /** The header stays open while chats are being selected. */
+  canFold: boolean;
+  /** true while the list moves down, false on the way up. */
+  onDirection: (down: boolean) => void;
+  renderItem: (row: { item: Conversation }) => React.ReactElement;
+}
+
+/**
+ * The chats of one folder. The title row and the compose button leave while
+ * scrolling down and return on the way up. This is decided on the UI thread;
+ * React only hears about it when the direction changes.
+ */
+function FolderList({ chats, space, folded, canFold, onDirection, renderItem }: FolderListProps) {
+  const { ref, offset } = useGlassScroll<FlatList<Conversation>>();
+  const turn = useSharedValue(0);
+  const goingDown = useSharedValue(false);
+
+  useAnimatedReaction(
+    () => offset.get(),
+    (y, before) => {
+      if (before === null || Math.abs(y - turn.get()) < 6) return;
+      const down = y > turn.get() && y > 40;
+      turn.set(y);
+      if (down === goingDown.get()) return;
+      goingDown.set(down);
+      folded.set(withTiming(down && canFold ? 1 : 0, FOLD_TIME));
+      scheduleOnRN(onDirection, down);
+    },
+  );
+
+  return (
+    <FlatList
+      ref={ref}
+      data={chats}
+      keyExtractor={(c) => c.id}
+      contentContainerStyle={[styles.list, { paddingTop: space.top, paddingBottom: space.bottom }]}
+      scrollIndicatorInsets={{ top: space.top }}
+      ListEmptyComponent={<EmptyState icon="chatbubbles-outline" title="No chats here" message="Chats of this folder will appear here." />}
+      renderItem={renderItem}
+    />
+  );
+}
+
 /** Search pill and the air below it. */
 const SEARCH_SPACE = 48;
 /** Distance the header moves up when its title row is folded away. */
 const FOLD = 52;
+const FOLD_TIME = { duration: 240 };
 /** Green story ring around the photo in the title, as on the reference phone. */
 const RING = '#43C25B';
 

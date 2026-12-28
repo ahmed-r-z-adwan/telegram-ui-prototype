@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { StackNavigationProp } from '@react-navigation/stack';
 
 import type { PopupItem } from '../components/PopupMenu';
 import { useAppData } from '../context/AppDataContext';
@@ -19,7 +19,7 @@ export function removeLabel(conversation: Conversation): string {
 export function useChatMenu(conversation: Conversation | undefined): PopupItem[] {
   const { data, dispatch } = useAppData();
   const showDialog = useDialog();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   if (!conversation) return [];
 
   const { id } = conversation;

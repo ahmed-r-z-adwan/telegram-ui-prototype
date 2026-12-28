@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { StackNavigationProp } from '@react-navigation/stack';
 import { useCallback } from 'react';
 
 import { timestamp, useAppData } from '../context/AppDataContext';
@@ -7,7 +7,7 @@ import type { Conversation } from '../models/types';
 import type { RootStackParamList } from '../navigation/types';
 import { privateChatId } from '../utils/selectors';
 
-type Nav = NativeStackNavigationProp<RootStackParamList>;
+type Nav = StackNavigationProp<RootStackParamList>;
 
 /** The chat screen that matches a conversation kind. */
 export function chatRouteFor(conv: Conversation): 'PrivateChat' | 'GroupChat' | 'ChannelFeed' {

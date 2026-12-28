@@ -249,6 +249,8 @@ export function appReducer(state: AppData, action: AppAction): AppData {
       };
 
     case 'MARK_CONVERSATION_READ':
+      // Nothing unread: keep the same object, so that no screen renders again.
+      if (!state.conversations.some((c) => c.id === action.conversationId && c.unreadCount > 0)) return state;
       return {
         ...state,
         conversations: state.conversations.map((c) =>

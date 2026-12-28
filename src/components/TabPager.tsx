@@ -3,7 +3,7 @@
  * and shared media. The pill behind the open tab follows the finger. The pages
  * fill the whole screen and scroll underneath the floating header.
  */
-import React, { useRef, useState } from 'react';
+import React, { startTransition, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   interpolate,
@@ -15,6 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useAppearance } from '../context/AppearanceContext';
+import { glassScroll } from '../utils/stillness';
 import { Glass, GlassScreen } from './Glass';
 
 export interface TabItem<K extends string> {
@@ -51,6 +52,12 @@ export default function TabPager<K extends string>({ tabs, renderHeader, renderP
   const [first] = useState(() => Math.max(0, tabs.findIndex((t) => t.key === initial)));
   const scrollX = useSharedValue(first * width);
   const [index, setIndex] = useState(first);
+  // Only the open page is built at once; the others follow when the screen is up.
+  const [allPages, setAllPages] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => startTransition(() => setAllPages(true)), 500);
+    return () => clearTimeout(timer);
+  }, []);
 
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollX.set(e.contentOffset.x);
@@ -108,12 +115,16 @@ export default function TabPager<K extends string>({ tabs, renderHeader, renderP
         contentOffset={{ x: first * width, y: 0 }}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        onMomentumScrollEnd={(e) => select(Math.round(e.nativeEvent.contentOffset.x / width))}
+        {...glassScroll}
+        onMomentumScrollEnd={(e) => {
+          glassScroll.onMomentumScrollEnd();
+          select(Math.round(e.nativeEvent.contentOffset.x / width));
+        }}
         style={styles.pager}
       >
-        {tabs.map((tab) => (
+        {tabs.map((tab, i) => (
           <View key={tab.key} style={{ width }}>
-            {renderPage(tab.key)}
+            {allPages || i === index ? renderPage(tab.key) : null}
           </View>
         ))}
       </Animated.ScrollView>

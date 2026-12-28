@@ -1,6 +1,6 @@
 // Screen 15 — New Group: Group Details (name + members summary + create)
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import CardRow from '../components/CardRow';
@@ -17,6 +17,7 @@ import type { ScreenProps } from '../navigation/types';
 import { plural } from '../utils/format';
 import { findContact } from '../utils/selectors';
 import { MAX_TITLE_LENGTH, validateTitle } from '../utils/validation';
+import { glassScroll } from '../utils/stillness';
 
 export default function GroupDetailsScreen({ navigation, route }: ScreenProps<'GroupDetails'>) {
   const { memberIds } = route.params;
@@ -28,10 +29,12 @@ export default function GroupDetailsScreen({ navigation, route }: ScreenProps<'G
 
   const members = memberIds.map((id) => findContact(data, id)).filter((c): c is Contact => !!c);
 
+  const created = useRef(false);
   const create = () => {
     const problem = validateTitle(name, 'group');
     setError(problem);
-    if (problem) return;
+    if (problem || created.current) return;
+    created.current = true; // a quick second tap must not create it again
     const id = makeId('g');
     dispatch({ type: 'CREATE_GROUP', id, title: name, memberIds, date: timestamp() });
     // Chat List underneath, new group on top (Back returns to the list).
@@ -46,6 +49,7 @@ export default function GroupDetailsScreen({ navigation, route }: ScreenProps<'G
         overlay={<FloatingActionButton icon="checkmark" label="Create group" onPress={create} />}
       >
         <FlatList
+          {...glassScroll}
           data={members}
           keyExtractor={(c) => c.id}
           keyboardShouldPersistTaps="handled"

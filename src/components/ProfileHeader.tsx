@@ -34,6 +34,7 @@ import Icon, { IconName } from './Icon';
 import type { PopupItem } from './PopupMenu';
 import ScalePressable from './ScalePressable';
 import ScreenHeader from './ScreenHeader';
+import { glassScroll } from '../utils/stillness';
 
 export interface ProfileAction {
   icon: IconName;
@@ -211,6 +212,7 @@ export default function ProfileHeader({ id, name, status, image, actions = [], m
     >
       {focused && photoOpen ? <StatusBar style="light" /> : null}
       <Animated.ScrollView
+        {...glassScroll}
         onScroll={onScroll}
         scrollEventThrottle={16}
         scrollEnabled={!photoOpen}

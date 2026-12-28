@@ -111,7 +111,7 @@ function PageArt({ index, width, scrollX, icon }: PageProps & { icon?: IconName 
   });
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.glyph, style]}>
-      {icon ? <Icon name={icon} size={82} color="#FFFFFF" /> : <Image source={logo} style={styles.logo} accessibilityLabel="Telegram-style logo" />}
+      {icon ? <Icon name={icon} size={82} color="#FFFFFF" /> : <Image source={logo} fadeDuration={0} style={styles.logo} accessibilityLabel="Telegram-style logo" />}
     </Animated.View>
   );
 }

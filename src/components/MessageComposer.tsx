@@ -7,7 +7,8 @@
  * unsent text as a draft.
  */
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import React, { useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming, ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -85,19 +86,21 @@ export default function MessageComposer({
   useEffect(() => {
     draft.current = { text, onSaveDraft, editingId };
   });
-  useEffect(() => {
-    const save = () => {
-      const last = draft.current;
-      if (!last.editingId) last.onSaveDraft?.(last.text.trim());
-    };
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') save();
-    });
-    return () => {
-      sub.remove();
-      save();
-    };
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      const save = () => {
+        const last = draft.current;
+        if (!last.editingId) last.onSaveDraft?.(last.text.trim());
+      };
+      const sub = AppState.addEventListener('change', (state) => {
+        if (state !== 'active') save();
+      });
+      return () => {
+        sub.remove();
+        save();
+      };
+    }, []),
+  );
 
   // The back button closes the emoji panel before it leaves the chat.
   useEffect(() => {

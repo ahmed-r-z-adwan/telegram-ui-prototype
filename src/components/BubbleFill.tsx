@@ -9,31 +9,39 @@
  * plain arithmetic on the UI thread; nothing is measured while scrolling.
  */
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useEffect } from 'react';
 import { LayoutChangeEvent, StyleSheet, View, ViewProps, ViewStyle } from 'react-native';
 import Animated, { SharedValue, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import type { Gradient } from '../theme/colors';
 import BubbleTail from './BubbleTail';
 
+/** Where each cell of the list is; the swipe gesture looks rows up here. */
+export type CellPlaces = Map<string, { y: number; height: number }>;
+
 interface ListValue {
   scroll: SharedValue<number>;
   /** Height of the list on screen, which is also the height of the gradient. */
   height: number;
+  places: CellPlaces;
 }
 
 export const GradientListContext = createContext<ListValue | null>(null);
 const CellContext = createContext<SharedValue<number> | null>(null);
 
 /** FlatList cell that remembers its own position for the bubble inside it. */
-export function GradientCell({ children, onLayout, ...rest }: ViewProps) {
+export function GradientCell({ children, onLayout, cellKey, style }: ViewProps & { cellKey: string }) {
   const y = useSharedValue(0);
+  const places = useContext(GradientListContext)?.places;
+  useEffect(() => () => void places?.delete(cellKey), [places, cellKey]);
   return (
     <CellContext.Provider value={y}>
       <View
-        {...rest}
+        style={style}
         onLayout={(e: LayoutChangeEvent) => {
-          y.set(e.nativeEvent.layout.y);
+          const { y: top, height } = e.nativeEvent.layout;
+          y.set(top);
+          places?.set(cellKey, { y: top, height });
           onLayout?.(e);
         }}
       >

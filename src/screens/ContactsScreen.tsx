@@ -16,6 +16,7 @@ import { useConversationNavigation } from '../hooks/useConversationNavigation';
 import type { Contact } from '../models/types';
 import type { TabScreenProps } from '../navigation/types';
 import { fullName, sortedContacts } from '../utils/selectors';
+import { glassScroll } from '../utils/stillness';
 
 /** Groups sorted contacts into A, B, C... sections. */
 export function alphabetSections(contacts: Contact[]) {
@@ -48,6 +49,7 @@ export default function ContactsScreen(_props: TabScreenProps<'Contacts'>) {
         header={<ScreenHeader title="Contacts" subtitle={`${data.contacts.length} contacts`} showBack={false} />}
       >
         <SectionList
+          {...glassScroll}
           sections={sections}
           keyExtractor={(c) => c.id}
           contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}

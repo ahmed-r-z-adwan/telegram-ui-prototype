@@ -10,6 +10,7 @@ import { AppearanceProvider, useAppearance } from './src/context/AppearanceConte
 import { DialogProvider } from './src/context/DialogContext';
 import { ThemeRevealProvider } from './src/context/ThemeRevealContext';
 import AppNavigator from './src/navigation/AppNavigator';
+import { moved } from './src/utils/stillness';
 
 /** Waits until saved data and appearance settings are loaded. */
 function Root() {
@@ -35,7 +36,7 @@ function Root() {
 
 export default function App() {
   return (
-    <GestureHandlerRootView style={styles.flex}>
+    <GestureHandlerRootView style={styles.flex} onTouchStart={() => moved()}>
       <SafeAreaProvider>
         <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
           <AppearanceProvider>

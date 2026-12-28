@@ -1,11 +1,11 @@
 /**
- * One native stack. When signed out only the sign-in screens exist; after
+ * One stack. When signed out only the sign-in screens exist; after
  * a successful verification the main screens replace them, so Android Back
  * from the Chat List leaves the app instead of returning to the code screen.
  * "Main" holds the four tabs (MainTabs.tsx); chats and details open above it.
  */
 import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createStackNavigator } from '@react-navigation/stack';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { AppState } from 'react-native';
@@ -30,11 +30,13 @@ import SelectMembersScreen from '../screens/SelectMembersScreen';
 import SharedMediaScreen from '../screens/SharedMediaScreen';
 import VerificationScreen from '../screens/VerificationScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
+import { moved } from '../utils/stillness';
 import MainTabs from './MainTabs';
 import { newestTapRouter } from './newestTapRouter';
+import { SCREEN_CHANGE_MS, screenTransition } from './screenTransition';
 import type { RootStackParamList } from './types';
 
-const Stack = createNativeStackNavigator<RootStackParamList>();
+const Stack = createStackNavigator<RootStackParamList>();
 const newestTapWins = newestTapRouter(() => AppState.currentState === 'background');
 
 export default function AppNavigator() {
@@ -42,7 +44,7 @@ export default function AppNavigator() {
   const { colors } = useAppearance();
   const signedIn = data.session.isSignedIn;
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
-  const onStateChange = useCancelOnLeave(navigationRef);
+  const cancelOnLeave = useCancelOnLeave(navigationRef);
 
   const base = colors.mode === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -51,10 +53,17 @@ export default function AppNavigator() {
   };
 
   return (
-    <NavigationContainer ref={navigationRef} theme={navTheme} onStateChange={onStateChange}>
+    <NavigationContainer
+      ref={navigationRef}
+      theme={navTheme}
+      onStateChange={(state) => {
+        moved(SCREEN_CHANGE_MS); // the glass blurs again when the new screen stands still
+        cancelOnLeave(state);
+      }}
+    >
       {/* The bars are glass now, so the icons follow the theme. */}
       <StatusBar style={colors.mode === 'dark' ? 'light' : 'dark'} />
-      <Stack.Navigator UNSTABLE_router={newestTapWins} screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+      <Stack.Navigator UNSTABLE_router={newestTapWins} screenOptions={{ headerShown: false, ...screenTransition }}>
         {signedIn ? (
           <>
             <Stack.Screen name="Main" component={MainTabs} />

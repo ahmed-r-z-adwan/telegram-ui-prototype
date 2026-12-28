@@ -5,12 +5,14 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { createSeedData } from '../data/seed';
 import type { AppData } from '../models/types';
 import { AppAction, appReducer } from './appReducer';
 
 const STORAGE_KEY = 'tgdemo:data:v2';
+const SAVE_AFTER_MS = 400;
 
 interface AppDataContextValue {
   data: AppData;
@@ -35,8 +37,24 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       .finally(() => setLoaded(true));
   }, []);
 
+  // Saving means turning all data into text, so it waits for a quiet moment and
+  // happens at once when the app is left.
   useEffect(() => {
-    if (loaded) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch(() => undefined);
+    if (!loaded) return;
+    let saved = false;
+    const save = () => {
+      if (saved) return;
+      saved = true;
+      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch(() => undefined);
+    };
+    // Android stops timers in the background, and a draft is stored on the way out.
+    if (AppState.currentState !== 'active') save();
+    const timer = setTimeout(save, SAVE_AFTER_MS);
+    const sub = AppState.addEventListener('change', (state) => state !== 'active' && save());
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
   }, [data, loaded]);
 
   const resetDemoData = useCallback(() => {

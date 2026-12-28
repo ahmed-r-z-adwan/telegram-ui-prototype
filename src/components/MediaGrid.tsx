@@ -3,6 +3,7 @@ import { FlatList, GestureResponderEvent, Image, Pressable, StyleSheet, useWindo
 
 import { getImage } from '../data/images';
 import type { MediaItem } from '../models/types';
+import { glassScroll } from '../utils/stillness';
 
 interface Props {
   items: MediaItem[];
@@ -21,6 +22,7 @@ export default function MediaGrid({ items, onSelect, ListEmptyComponent, content
   const size = (width - GAP * (COLUMNS - 1)) / COLUMNS;
   return (
     <FlatList
+      {...glassScroll}
       data={items}
       keyExtractor={(m) => m.id}
       numColumns={COLUMNS}
@@ -33,7 +35,7 @@ export default function MediaGrid({ items, onSelect, ListEmptyComponent, content
           accessibilityRole="imagebutton"
           accessibilityLabel={item.caption ? `Photo: ${item.caption}` : `Photo ${index + 1}`}
         >
-          <Image source={getImage(item.image)} style={{ width: size, height: size }} />
+          <Image source={getImage(item.image)} resizeMethod="resize" fadeDuration={0} style={{ width: size, height: size }} />
         </Pressable>
       )}
     />

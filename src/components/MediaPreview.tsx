@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { StackNavigationProp } from '@react-navigation/stack';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -22,7 +22,7 @@ export default function MediaPreview({ conversationId }: { conversationId: ID })
   const { data } = useAppData();
   const { colors } = useAppearance();
   const { width } = useWindowDimensions();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const photos = data.media
     .filter((m) => m.conversationId === conversationId)
     .sort((a, b) => b.date - a.date)
@@ -63,7 +63,7 @@ export default function MediaPreview({ conversationId }: { conversationId: ID })
             accessibilityRole="imagebutton"
             accessibilityLabel={photo.caption ? `Photo: ${photo.caption}` : `Photo ${i + 1}`}
           >
-            <Image source={getImage(photo.image)} style={{ width: size, height: size }} />
+            <Image source={getImage(photo.image)} resizeMethod="resize" fadeDuration={0} style={{ width: size, height: size }} />
           </Pressable>
         ))}
       </View>

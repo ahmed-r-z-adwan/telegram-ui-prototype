@@ -18,6 +18,7 @@ import { useChatSimulator } from '../context/ChatSimulatorContext';
 import { getImage } from '../data/images';
 import { useChatMenu } from '../hooks/useChatMenu';
 import { useConversationNavigation } from '../hooks/useConversationNavigation';
+import { useGlassScroll } from '../hooks/useGlassScroll';
 import type { ChannelPost as Post } from '../models/types';
 import type { ScreenProps } from '../navigation/types';
 import { formatDayLabel, isSameDay, plural } from '../utils/format';
@@ -36,6 +37,7 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
   const { send } = useChatSimulator();
   const { openConversation } = useConversationNavigation();
   const [sharing, setSharing] = useState<Post | null>(null);
+  const { ref: listRef } = useGlassScroll<FlatList<Item>>();
 
   useEffect(() => {
     dispatch({ type: 'MARK_CONVERSATION_READ', conversationId });
@@ -132,6 +134,7 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
       >
         {(space) => (
           <FlatList
+            ref={listRef}
             data={items}
             inverted
             keyExtractor={(i) => i.key}

@@ -157,7 +157,7 @@ export default function ZoomableImage({ source, label, dragY, onZoomChange, onTa
     <GestureDetector gesture={gesture}>
       <View style={[styles.page, { width, height }]} collapsable={false}>
         <Animated.View style={style}>
-          <Image source={source} style={{ width, height: imageHeight }} resizeMode="contain" accessibilityLabel={label} />
+          <Image source={source} fadeDuration={0} style={{ width, height: imageHeight }} resizeMode="contain" accessibilityLabel={label} />
         </Animated.View>
       </View>
     </GestureDetector>

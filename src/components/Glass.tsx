@@ -6,16 +6,19 @@
  *
  * GlassScreen puts its children into a "blur target" and draws the header and
  * the overlay on top of it. Every <Glass> inside those two finds the target
- * through context and shows a blurred copy of it behind its tint.
+ * through context and shows a blurred copy of it behind its tint. The blur
+ * rests while something moves (see utils/stillness).
  */
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { createContext, RefObject, useContext, useRef } from 'react';
+import React, { createContext, RefObject, useContext, useEffect, useRef, useState } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppearance } from '../context/AppearanceContext';
 import { withAlpha } from '../theme/colors';
+import { stillness } from '../utils/stillness';
 
 /** Height of the floating app bar below the status bar. */
 export const HEADER_HEIGHT = 56;
@@ -23,6 +26,18 @@ export const HEADER_HEIGHT = 56;
 export type GlassTargetRef = RefObject<React.ComponentRef<typeof View> | null>;
 
 const GlassTargetContext = createContext<GlassTargetRef | null>(null);
+
+/** Blur views are heavy to create, so they join after the screen has opened. */
+const BLUR_AFTER_MS = 320;
+
+function useOpened() {
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setOpened(true), BLUR_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return opened;
+}
 
 /** Space a list needs at its top so that it starts below the floating header. */
 export function useHeaderSpace(extra = 0): number {
@@ -44,15 +59,7 @@ export function Glass({ radius, tone = 'list', style, children }: GlassProps) {
   return (
     <View style={[{ borderRadius: radius, boxShadow: colors.glassShadow }, style]}>
       <View style={[StyleSheet.absoluteFill, styles.clip, { borderRadius: radius }]} pointerEvents="none">
-        {target ? (
-          <BlurView
-            blurTarget={target}
-            blurMethod="dimezisBlurView"
-            intensity={28}
-            tint={colors.mode === 'dark' ? 'dark' : 'light'}
-            style={StyleSheet.absoluteFill}
-          />
-        ) : null}
+        {target ? <Blur target={target} dark={colors.mode === 'dark'} /> : null}
         <View
           style={[
             StyleSheet.absoluteFill,
@@ -62,6 +69,23 @@ export function Glass({ radius, tone = 'list', style, children }: GlassProps) {
       </View>
       {children}
     </View>
+  );
+}
+
+const AnimatedBlurView = Animated.createAnimatedComponent(BlurView);
+const INTENSITY = 28;
+
+/** At intensity 0 Android skips the blur completely; hiding the view would not stop it. */
+function Blur({ target, dark }: { target: GlassTargetRef; dark: boolean }) {
+  const animatedProps = useAnimatedProps(() => ({ intensity: stillness.get() * INTENSITY }));
+  return (
+    <AnimatedBlurView
+      blurTarget={target}
+      blurMethod="dimezisBlurView"
+      animatedProps={animatedProps}
+      tint={dark ? 'dark' : 'light'}
+      style={StyleSheet.absoluteFill}
+    />
   );
 }
 
@@ -103,10 +127,11 @@ interface GlassScreenProps {
 
 export function GlassScreen({ background, header, overlay, fadeHeight, fadeColor, fadeStrength, children }: GlassScreenProps) {
   const target: GlassTargetRef = useRef(null);
+  const opened = useOpened();
   const space = useHeaderSpace(10);
   const fade = fadeHeight ?? space;
   return (
-    <GlassTargetContext.Provider value={target}>
+    <GlassTargetContext.Provider value={opened ? target : null}>
       <View style={[styles.flex, { backgroundColor: background }]}>
         <BlurTargetView ref={target} style={styles.flex}>
           {/* The blur ignores the target's own background, so it is a child. */}
@@ -122,7 +147,8 @@ export function GlassScreen({ background, header, overlay, fadeHeight, fadeColor
 
 /** Lets a part outside GlassScreen (the main tab bar) blur a target of its own. */
 export function GlassTarget({ target, children }: { target: GlassTargetRef; children: React.ReactNode }) {
-  return <GlassTargetContext.Provider value={target}>{children}</GlassTargetContext.Provider>;
+  const opened = useOpened();
+  return <GlassTargetContext.Provider value={opened ? target : null}>{children}</GlassTargetContext.Provider>;
 }
 
 const styles = StyleSheet.create({

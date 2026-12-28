@@ -17,6 +17,7 @@ import type { Conversation, Message } from '../models/types';
 import type { ScreenProps } from '../navigation/types';
 import { formatListDate } from '../utils/format';
 import { conversationAvatar, conversationTitle, findConversation, search } from '../utils/selectors';
+import { glassScroll } from '../utils/stillness';
 
 type Row = { kind: 'chat'; conv: Conversation } | { kind: 'message'; conv: Conversation; message: Message };
 
@@ -94,6 +95,7 @@ export default function SearchScreen(_props: ScreenProps<'Search'>) {
         }
       >
         <SectionList
+          {...glassScroll}
           sections={sections}
           keyExtractor={(item) => (item.kind === 'chat' ? `c-${item.conv.id}` : `m-${item.message.id}`)}
           renderItem={renderRow}

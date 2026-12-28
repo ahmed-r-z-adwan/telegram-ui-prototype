@@ -16,6 +16,7 @@ import { colorForId } from '../theme/colors';
 import { formatFullDate } from '../utils/format';
 import { measurePressed } from '../utils/measure';
 import { conversationTitle, findConversation } from '../utils/selectors';
+import { glassScroll } from '../utils/stillness';
 
 const TABS: { key: SharedTab; label: string }[] = [
   { key: 'media', label: 'Media' },
@@ -51,6 +52,7 @@ export default function SharedMediaScreen({ navigation, route }: ScreenProps<'Sh
     ),
     files: (
       <FlatList
+        {...glassScroll}
         data={files}
         keyExtractor={(f) => f.id}
         contentContainerStyle={[space, files.length === 0 ? styles.flexGrow : null]}
@@ -73,6 +75,7 @@ export default function SharedMediaScreen({ navigation, route }: ScreenProps<'Sh
     ),
     links: (
       <FlatList
+        {...glassScroll}
         data={links}
         keyExtractor={(l) => l.id}
         contentContainerStyle={[space, links.length === 0 ? styles.flexGrow : null]}

@@ -25,6 +25,7 @@ export function useCancelOnLeave(navigation: NavigationContainerRefWithCurrent<R
 
   return useCallback((state?: { routes: unknown[] }) => {
     const depth = state?.routes.length ?? 1;
+    if (depth === opened.current.depth) return;
     // Exactly one more screen: something was opened. Creating a group or a
     // channel replaces screens instead, and is never undone.
     opened.current = { depth, at: depth === opened.current.depth + 1 ? Date.now() : 0 };

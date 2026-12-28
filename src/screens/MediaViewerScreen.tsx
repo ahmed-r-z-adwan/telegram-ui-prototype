@@ -175,7 +175,7 @@ export default function MediaViewerScreen({ navigation, route }: ScreenProps<'Me
                 accessibilityState={{ selected: i === index }}
                 accessibilityLabel={`Photo ${i + 1} of ${items.length}`}
               >
-                <Image source={getImage(m.image)} style={[styles.thumb, i === index ? styles.thumbActive : null]} />
+                <Image source={getImage(m.image)} resizeMethod="resize" fadeDuration={0} style={[styles.thumb, i === index ? styles.thumbActive : null]} />
               </Pressable>
             ))}
           </View>

@@ -31,7 +31,7 @@ export default function ChannelPost({ post, channelTitle, image, onImagePress, o
         <Text style={[styles.channel, { color: colors.primary }]}>{channelTitle}</Text>
         {image ? (
           <Pressable onPress={onImagePress} style={styles.imageWrap} accessibilityRole="imagebutton" accessibilityLabel="Open photo">
-            <Image source={image} style={styles.image} resizeMode="cover" />
+            <Image source={image} resizeMethod="resize" fadeDuration={0} style={styles.image} resizeMode="cover" />
           </Pressable>
         ) : null}
         <View style={styles.pad}>

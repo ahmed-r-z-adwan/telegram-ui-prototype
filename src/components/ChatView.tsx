@@ -6,7 +6,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { StackNavigationProp } from '@react-navigation/stack';
 import * as Clipboard from 'expo-clipboard';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -19,7 +19,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, { FadeInDown, useAnimatedReaction, useAnimatedRef, useScrollOffset, ZoomIn, ZoomOut } from 'react-native-reanimated';
+import Animated, { FadeInDown, useAnimatedReaction, ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useAppData } from '../context/AppDataContext';
@@ -28,6 +28,7 @@ import { Outgoing, useChatSimulator } from '../context/ChatSimulatorContext';
 import { useDialog } from '../context/DialogContext';
 import { getImage } from '../data/images';
 import { useConversationNavigation } from '../hooks/useConversationNavigation';
+import { useGlassScroll } from '../hooks/useGlassScroll';
 import type { Message } from '../models/types';
 import type { RootStackParamList } from '../navigation/types';
 import { nameColorForId } from '../theme/colors';
@@ -37,7 +38,7 @@ import { hapticImpact } from '../utils/haptics';
 import { measurePressed } from '../utils/measure';
 import { findContact, findConversation, fullName, messagesFor, messageSummary, senderName } from '../utils/selectors';
 import Avatar from './Avatar';
-import { GradientCell, GradientListContext } from './BubbleFill';
+import { CellPlaces, GradientCell, GradientListContext } from './BubbleFill';
 import ChatFrame from './ChatFrame';
 import DateSeparator from './DateSeparator';
 import ForwardSheet from './ForwardSheet';
@@ -46,7 +47,7 @@ import MessageBubble from './MessageBubble';
 import MessageComposer, { ComposerContext } from './MessageComposer';
 import PinnedMessageBar from './PinnedMessageBar';
 import PopupMenu, { PopupItem } from './PopupMenu';
-import SwipeToReply from './SwipeToReply';
+import { SwipeRow, SwipeToReplyArea } from './SwipeToReply';
 
 type ListItem =
   | { type: 'date'; key: string; label: string }
@@ -68,8 +69,8 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
   const showDialog = useDialog();
   const { send, setActiveChat } = useChatSimulator();
   const { openConversation } = useConversationNavigation();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const listRef = useAnimatedRef<FlatList<ListItem>>();
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
+  const { ref: listRef, offset: scroll } = useGlassScroll<FlatList<ListItem>>();
 
   const [context, setContext] = useState<ComposerContext | undefined>(undefined);
   const [menu, setMenu] = useState<{ message: Message; x: number; y: number } | null>(null);
@@ -121,7 +122,6 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
 
   // Runs on the UI thread: gradient bubbles need the position in every frame.
   const { height } = useWindowDimensions();
-  const scroll = useScrollOffset(listRef);
   useAnimatedReaction(
     () => scroll.get() > 260,
     (up, before) => {
@@ -129,7 +129,8 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
     },
   );
   const [listHeight, setListHeight] = useState(height);
-  const gradientList = useMemo(() => ({ scroll, height: listHeight }), [scroll, listHeight]);
+  const [places] = useState<CellPlaces>(() => new Map());
+  const gradientList = useMemo(() => ({ scroll, height: listHeight, places }), [scroll, listHeight, places]);
   const scrollToEnd = () => listRef.current?.scrollToOffset({ offset: 0, animated: true });
 
   // The newest touch wins: it cancels a menu or a jump that is still waiting.
@@ -169,6 +170,22 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
 
   const startReply = (m: Message) =>
     setContext({ mode: 'reply', messageId: m.id, title: `Reply to ${senderName(data, m.senderId)}`, text: messageSummary(m) });
+
+  // The list is upside down: its content is measured from the newest message up.
+  const rowAt = (y: number) => {
+    const fromBottom = listHeight - y + scroll.get();
+    for (const [key, place] of places) {
+      if (fromBottom >= place.y && fromBottom < place.y + place.height) {
+        const message = byId.get(key);
+        return message && !message.isService ? key : undefined;
+      }
+    }
+    return undefined;
+  };
+  const replyTo = (id: string) => {
+    const message = byId.get(id);
+    if (message) startReply(message);
+  };
 
   const react = (m: Message, emoji: string) => dispatch({ type: 'REACT_TO_MESSAGE', id: m.id, emoji });
 
@@ -283,7 +300,7 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
         entering={m.date > openedAt ? FadeInDown.duration(200) : undefined}
         style={highlighted === m.id ? { backgroundColor: colors.highlight } : null}
       >
-        <SwipeToReply onReply={() => startReply(m)}>
+        <SwipeRow id={m.id}>
           {sender ? (
             // Group: incoming bubbles get a column for the sender's avatar.
             <View style={styles.groupRow}>
@@ -299,7 +316,7 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
           ) : (
             bubble
           )}
-        </SwipeToReply>
+        </SwipeRow>
       </Animated.View>
     );
   };
@@ -357,26 +374,28 @@ export default function ChatView({ conversationId, isGroup, header }: Props) {
                 <DateSeparator label="No messages here yet. Say hello! 👋" />
               </View>
             ) : null}
-            <FlatList
-              ref={listRef}
-              data={items}
-              inverted
-              keyExtractor={(item) => item.key}
-              renderItem={renderItem}
-              CellRendererComponent={GradientCell}
-              // The list is upside down, so its "top" is the edge at the composer.
-              contentContainerStyle={{ paddingTop: space.bottom + 4, paddingBottom: space.top + 8 }}
-              onLayout={(e) => setListHeight(e.nativeEvent.layout.height)}
-              scrollEventThrottle={16}
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="interactive"
-              showsVerticalScrollIndicator={false}
-              // Rows have different heights: jump close first, then precisely.
-              onScrollToIndexFailed={({ index, averageItemLength }) => {
-                listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: true });
-                jumpTimer.current = setTimeout(() => listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 }), 250);
-              }}
-            />
+            <SwipeToReplyArea rowAt={rowAt} onReply={replyTo}>
+              <FlatList
+                ref={listRef}
+                data={items}
+                inverted
+                keyExtractor={(item) => item.key}
+                renderItem={renderItem}
+                CellRendererComponent={GradientCell}
+                // The list is upside down, so its "top" is the edge at the composer.
+                contentContainerStyle={{ paddingTop: space.bottom + 4, paddingBottom: space.top + 8 }}
+                onLayout={(e) => setListHeight(e.nativeEvent.layout.height)}
+                scrollEventThrottle={16}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="interactive"
+                showsVerticalScrollIndicator={false}
+                // Rows have different heights: jump close first, then precisely.
+                onScrollToIndexFailed={({ index, averageItemLength }) => {
+                  listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: true });
+                  jumpTimer.current = setTimeout(() => listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 }), 250);
+                }}
+              />
+            </SwipeToReplyArea>
           </GradientListContext.Provider>
         )}
       </ChatFrame>

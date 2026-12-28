@@ -201,7 +201,7 @@ export default function MessageBubble({
           {/* Optional photo */}
           {image ? (
             <Pressable onPress={onImagePress} onLongPress={onLongPress} delayLongPress={300} accessibilityRole="imagebutton" accessibilityLabel="Open photo">
-              <Image source={image} style={{ width: photoWidth, height: photoWidth * 0.75 }} resizeMode="cover" />
+              <Image source={image} resizeMethod="resize" fadeDuration={0} style={{ width: photoWidth, height: photoWidth * 0.75 }} resizeMode="cover" />
               {photoOnly && !hasReactions ? <View style={styles.metaOnPhoto}>{meta}</View> : null}
             </Pressable>
           ) : null}

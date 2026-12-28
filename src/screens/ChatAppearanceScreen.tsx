@@ -16,6 +16,7 @@ import { useThemeReveal } from '../context/ThemeRevealContext';
 import type { ThemeMode } from '../models/types';
 import type { ScreenProps } from '../navigation/types';
 import { ACCENTS, buildPalette, TEXT_SIZE_MAX, TEXT_SIZE_MIN } from '../theme/colors';
+import { glassScroll } from '../utils/stillness';
 
 const SIZES: number[] = [];
 for (let s = TEXT_SIZE_MIN; s <= TEXT_SIZE_MAX; s += 2) SIZES.push(s);
@@ -52,7 +53,7 @@ export default function ChatAppearanceScreen(_props: ScreenProps<'ChatAppearance
 
   return (
     <GlassScreen background={colors.sectionBackground} header={<ScreenHeader title="Chat Appearance" />}>
-      <ScrollView contentContainerStyle={space} showsVerticalScrollIndicator={false}>
+      <ScrollView {...glassScroll} contentContainerStyle={space} showsVerticalScrollIndicator={false}>
         {/* Live preview built from the same MessageBubble used in chats */}
         <View style={styles.preview} accessibilityLabel="Conversation preview">
           <ChatWallpaper>

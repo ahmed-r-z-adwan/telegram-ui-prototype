@@ -13,6 +13,7 @@ import { useAppearance } from '../context/AppearanceContext';
 import { useConversationNavigation } from '../hooks/useConversationNavigation';
 import type { ScreenProps } from '../navigation/types';
 import { sortedContacts } from '../utils/selectors';
+import { glassScroll } from '../utils/stillness';
 
 export default function NewMessageScreen({ navigation }: ScreenProps<'NewMessage'>) {
   const { data } = useAppData();
@@ -24,6 +25,7 @@ export default function NewMessageScreen({ navigation }: ScreenProps<'NewMessage
   return (
     <GlassScreen background={colors.sectionBackground} header={<ScreenHeader title="New Message" />}>
       <FlatList
+        {...glassScroll}
         data={contacts}
         keyExtractor={(c) => c.id}
         contentContainerStyle={space}

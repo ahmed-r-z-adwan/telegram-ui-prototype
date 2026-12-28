@@ -7,13 +7,21 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { moved } from '../utils/stillness';
 
 export default function KeyboardSpace({ children, onTouchStart }: { children: React.ReactNode; onTouchStart?: () => void }) {
   const { height } = useReanimatedKeyboardAnimation(); // 0 when closed, negative when open
   // The keyboard also covers the navigation bar, whose space the screens already keep free.
   const { bottom } = useSafeAreaInsets();
+  useAnimatedReaction(
+    () => height.get(),
+    (now, before) => {
+      if (before !== null && now !== before) moved();
+    },
+  );
   const style = useAnimatedStyle(() => ({ paddingBottom: Math.max(-height.get() - bottom, 0) }));
   return (
     <Animated.View style={[styles.flex, style]} onTouchStart={onTouchStart}>

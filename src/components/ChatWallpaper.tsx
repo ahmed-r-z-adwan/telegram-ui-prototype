@@ -14,7 +14,7 @@ export default function ChatWallpaper({ children, style }: { children: React.Rea
   const { width, height } = Dimensions.get('screen');
   return (
     <View style={[styles.fill, style]}>
-      <Image source={wallpapers[settings.theme]} style={[styles.image, { width, height }]} resizeMode="cover" />
+      <Image source={wallpapers[settings.theme]} fadeDuration={0} style={[styles.image, { width, height }]} resizeMode="cover" />
       {children}
     </View>
   );

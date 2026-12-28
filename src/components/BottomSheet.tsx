@@ -2,7 +2,7 @@
  * Sheet that slides up from the bottom. Close it with the back button, by
  * tapping outside, or by dragging the handle down.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -20,14 +20,19 @@ interface Props {
   children: React.ReactNode;
 }
 
-export default function BottomSheet({ visible, title, onClose, heightRatio = 0.62, children }: Props) {
+export default function BottomSheet(props: Props) {
+  // The sheet is built the first time it opens and stays mounted while it slides out.
+  const [mounted, setMounted] = useState(props.visible);
+  if (props.visible && !mounted) setMounted(true);
+  const onGone = useCallback(() => setMounted(false), []);
+  return mounted ? <Sheet {...props} onGone={onGone} /> : null;
+}
+
+function Sheet({ visible, title, onClose, heightRatio = 0.62, children, onGone }: Props & { onGone: () => void }) {
   const { colors } = useAppearance();
   const { height: windowHeight } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const height = Math.round(windowHeight * heightRatio);
-  // The modal stays mounted while the sheet slides out.
-  const [mounted, setMounted] = useState(visible);
-  if (visible && !mounted) setMounted(true);
   const y = useSharedValue(height);
 
   useEffect(() => {
@@ -37,11 +42,11 @@ export default function BottomSheet({ visible, title, onClose, heightRatio = 0.6
       y.set(
         withTiming(height, { duration: 200, easing: Easing.in(Easing.quad) }, (finished) => {
           'worklet';
-          if (finished) scheduleOnRN(setMounted, false);
+          if (finished) scheduleOnRN(onGone);
         }),
       );
     }
-  }, [visible, height, y]);
+  }, [visible, height, y, onGone]);
 
   const drag = usePanGesture({
     onUpdate: (e) => {
@@ -58,7 +63,6 @@ export default function BottomSheet({ visible, title, onClose, heightRatio = 0.6
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
   const dimStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [0, height], [1, 0], 'clamp') }));
 
-  if (!mounted) return null;
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <GestureHandlerRootView style={styles.root}>

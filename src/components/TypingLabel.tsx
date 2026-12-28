@@ -1,6 +1,16 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, TextStyle, View } from 'react-native';
-import Animated, { SharedValue, useAnimatedStyle, useSharedValue, withRepeat, withTiming, Easing } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  SharedValue,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
+
+import { moved } from '../utils/stillness';
 
 /** "typing" with three dots that pulse one after the other. */
 export default function TypingLabel({ name, color, style }: { name?: string; color: string; style?: TextStyle }) {
@@ -8,6 +18,11 @@ export default function TypingLabel({ name, color, style }: { name?: string; col
   useEffect(() => {
     phase.set(withRepeat(withTiming(1, { duration: 1000, easing: Easing.linear }), -1));
   }, [phase]);
+  // Without this, every step of the dots would blur the whole glass again.
+  useAnimatedReaction(
+    () => phase.get(),
+    () => moved(),
+  );
 
   return (
     <View style={styles.row} accessible accessibilityLabel={`${name ? `${name} is ` : ''}typing`}>

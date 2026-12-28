@@ -52,7 +52,7 @@ export default function PhotoPickerSheet({ visible, onClose, onSend }: Props) {
               accessibilityLabel={`Photo ${item}`}
               style={{ width: size, height: size, backgroundColor: colors.sectionBackground }}
             >
-              <Image source={getImage(item)} style={[styles.image, active ? styles.imageActive : null]} />
+              <Image source={getImage(item)} resizeMethod="resize" fadeDuration={0} style={[styles.image, active ? styles.imageActive : null]} />
               <View style={[styles.check, active ? { backgroundColor: colors.primary, borderColor: colors.primary } : null]}>
                 {active ? <Text style={styles.checkText}>{order + 1}</Text> : null}
               </View>

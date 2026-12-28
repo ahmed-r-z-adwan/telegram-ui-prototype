@@ -17,6 +17,7 @@ import { useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
 import type { ScreenProps } from '../navigation/types';
 import { findContact, fullName, sortedContacts } from '../utils/selectors';
+import { glassScroll } from '../utils/stillness';
 
 export default function SelectMembersScreen({ navigation }: ScreenProps<'SelectMembers'>) {
   const { data } = useAppData();
@@ -51,6 +52,7 @@ export default function SelectMembersScreen({ navigation }: ScreenProps<'SelectM
         }
       >
         <FlatList
+          {...glassScroll}
           data={contacts}
           keyExtractor={(c) => c.id}
           ListHeaderComponent={

@@ -38,7 +38,7 @@ export default function NumberPad({ onDigit, onBackspace }: Props) {
       accessibilityLabel={digit}
     >
       <Text style={[styles.digit, { color: colors.text }]}>{digit}</Text>
-      <Text style={[styles.letters, { color: colors.textSecondary }]}>{letters}</Text>
+      <Text style={[styles.letters, { color: colors.textSecondary }]} numberOfLines={1}>{letters}</Text>
     </Pressable>
   );
 
@@ -75,5 +75,5 @@ const styles = StyleSheet.create({
   key: { flex: 1, height: 48, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   empty: { flex: 1 },
   digit: { fontSize: 24, width: 24 },
-  letters: { fontSize: 13, width: 40 },
+  letters: { fontSize: 13, minWidth: 40 },
 });

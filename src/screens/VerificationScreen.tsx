@@ -74,7 +74,8 @@ export default function VerificationScreen({ navigation, route }: ScreenProps<'V
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Enter code</Text>
         <Text style={[styles.text, { color: colors.textSecondary }]}>
           Enter the activation code for{' '}
-          <Text style={[styles.bold, { color: colors.text }]}>{phone}</Text>.
+          {/* Non-breaking spaces keep the number on one line. */}
+          <Text style={[styles.bold, { color: colors.text }]}>{phone.replace(/ /g, '\u00A0')}</Text>.
         </Text>
         <Text style={[styles.demo, { color: colors.textSecondary }]}>Demo prototype: no SMS is sent. The code is 12345.</Text>
 

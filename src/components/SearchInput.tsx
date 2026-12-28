@@ -3,32 +3,34 @@ import React from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useAppearance } from '../context/AppearanceContext';
+import { Glass } from './Glass';
 
 interface Props {
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
   autoFocus?: boolean;
-  /** "header": white text on the app bar. "list": grey field inside a list. */
+  /** "header": glass pill in the app bar. "list": grey field inside a list. */
   variant?: 'header' | 'list';
+  /** The field lies on a grey screen, so it is white (or card-coloured). */
+  onGrey?: boolean;
 }
 
-export default function SearchInput({ value, onChangeText, placeholder = 'Search', autoFocus, variant = 'list' }: Props) {
+/** Rounded search field with a clear button. */
+export default function SearchInput({ value, onChangeText, placeholder = 'Search', autoFocus, variant = 'list', onGrey }: Props) {
   const { colors } = useAppearance();
-  const onHeader = variant === 'header';
-  const textColor = onHeader ? colors.headerText : colors.text;
-  const hintColor = onHeader ? colors.headerSubtext : colors.textSecondary;
+  const hintColor = colors.textSecondary;
 
-  return (
-    <View style={[styles.wrap, !onHeader && { backgroundColor: colors.sectionBackground }, !onHeader && styles.listWrap]}>
-      {!onHeader ? <Ionicons name="search" size={20} color={hintColor} style={styles.icon} /> : null}
+  const field = (
+    <>
+      <Ionicons name="search" size={20} color={hintColor} style={styles.icon} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={hintColor}
         autoFocus={autoFocus}
-        style={[styles.input, { color: textColor }]}
+        style={[styles.input, { color: colors.text }]}
         autoCorrect={false}
         returnKeyType="search"
         accessibilityLabel={placeholder}
@@ -38,13 +40,22 @@ export default function SearchInput({ value, onChangeText, placeholder = 'Search
           <Ionicons name="close" size={22} color={hintColor} />
         </Pressable>
       ) : null}
-    </View>
+    </>
   );
+  if (variant === 'header') {
+    return (
+      <Glass radius={23} style={[styles.wrap, styles.header]}>
+        {field}
+      </Glass>
+    );
+  }
+  return <View style={[styles.wrap, styles.list, { backgroundColor: onGrey ? colors.background : colors.field }]}>{field}</View>;
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingRight: 12 },
-  listWrap: { flex: 0, marginHorizontal: 12, marginVertical: 8, borderRadius: 20, height: 40, paddingLeft: 10 },
-  icon: { marginRight: 6 },
-  input: { flex: 1, fontSize: 17, paddingVertical: 0 },
+  wrap: { flexDirection: 'row', alignItems: 'center', paddingLeft: 13, paddingRight: 13 },
+  header: { height: 46 },
+  list: { marginHorizontal: 12, marginVertical: 8, borderRadius: 20, height: 40 },
+  icon: { marginRight: 8 },
+  input: { flex: 1, fontSize: 16.5, paddingVertical: 0 },
 });

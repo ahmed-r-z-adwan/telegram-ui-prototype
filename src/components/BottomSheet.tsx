@@ -82,8 +82,8 @@ export default function BottomSheet({ visible, title, onClose, heightRatio = 0.6
 const styles = StyleSheet.create({
   root: { flex: 1 },
   dim: { backgroundColor: 'rgba(0,0,0,0.4)' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: 'hidden' },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden' },
   header: { paddingTop: 8, paddingHorizontal: 20, paddingBottom: 12 },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginBottom: 12 },
-  title: { fontSize: 19, fontWeight: '500' },
+  title: { fontSize: 19, fontWeight: '600' },
 });

@@ -5,6 +5,7 @@ import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { useAppearance } from '../context/AppearanceContext';
+import { Glass } from './Glass';
 import { EMOJI_CATEGORIES } from '../utils/emoji';
 
 interface Props {
@@ -21,13 +22,14 @@ export default function EmojiPanel({ onSelect, onBackspace, bottomInset }: Props
   const { colors } = useAppearance();
   const { width } = useWindowDimensions();
   const [category, setCategory] = useState(0);
-  const columns = Math.max(6, Math.floor((width - 16) / CELL));
+  const columns = Math.max(6, Math.floor((width - 30) / CELL));
 
   return (
     <Animated.View
       entering={FadeInDown.duration(180)}
-      style={{ height: EMOJI_PANEL_HEIGHT + bottomInset, paddingBottom: bottomInset, backgroundColor: colors.inputBackground }}
+      style={{ height: EMOJI_PANEL_HEIGHT + bottomInset, paddingBottom: bottomInset + 7, paddingTop: 7 }}
     >
+      <Glass radius={22} tone="chat" style={styles.panel}>
       <View style={[styles.tabs, { borderColor: colors.separator }]}>
         {EMOJI_CATEGORIES.map((c, i) => (
           <Pressable
@@ -56,7 +58,7 @@ export default function EmojiPanel({ onSelect, onBackspace, bottomInset }: Props
         renderItem={({ item }) => (
           <Pressable
             onPress={() => onSelect(item)}
-            style={({ pressed }) => [{ width: (width - 16) / columns }, styles.cell, pressed ? styles.cellPressed : null]}
+            style={({ pressed }) => [{ width: (width - 30) / columns }, styles.cell, pressed ? styles.cellPressed : null]}
             accessibilityRole="button"
             accessibilityLabel={`Emoji ${item}`}
           >
@@ -64,11 +66,13 @@ export default function EmojiPanel({ onSelect, onBackspace, bottomInset }: Props
           </Pressable>
         )}
       />
+      </Glass>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  panel: { flex: 1 },
   tabs: { flexDirection: 'row', height: 46, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
   tab: { width: 40, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   tabText: { fontSize: 20 },

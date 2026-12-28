@@ -108,17 +108,22 @@ export default function VoiceRecorderButton({ recording, dragX, onStart, onFinis
         accessibilityHint="Hold to record, slide left to cancel"
         collapsable={false}
       >
-        <Animated.View style={[styles.circle, { backgroundColor: colors.primary }, haloStyle]} pointerEvents="none" />
-        <Animated.View style={[styles.circle, { backgroundColor: colors.primary }, circleStyle]} pointerEvents="none">
+        <Animated.View style={[styles.circle, { backgroundColor: colors.button }, haloStyle]} pointerEvents="none" />
+        <Animated.View style={[styles.circle, { backgroundColor: colors.button }, circleStyle]} pointerEvents="none">
           <MaterialCommunityIcons name="microphone" size={34} color="#FFFFFF" />
         </Animated.View>
-        {recording ? null : <MaterialCommunityIcons name="microphone-outline" size={28} color={colors.textSecondary} />}
+        {recording ? null : (
+          <View style={[styles.rest, { backgroundColor: colors.button }]}>
+            <MaterialCommunityIcons name="microphone" size={22} color="#FFFFFF" />
+          </View>
+        )}
       </View>
     </GestureDetector>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { width: 48, height: 52, alignItems: 'center', justifyContent: 'center' },
-  circle: { position: 'absolute', width: 86, height: 86, borderRadius: 43, right: -14, bottom: -14, alignItems: 'center', justifyContent: 'center' },
+  button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  rest: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  circle: { position: 'absolute', width: 86, height: 86, borderRadius: 43, right: -18, bottom: -16, alignItems: 'center', justifyContent: 'center' },
 });

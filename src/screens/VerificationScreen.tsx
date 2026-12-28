@@ -1,10 +1,13 @@
 // Screen 03 — Verification Code (fixed demo code 12345, no real SMS)
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 
+import Icon from '../components/Icon';
 import NumberPad from '../components/NumberPad';
 import ScreenHeader from '../components/ScreenHeader';
+import { TILES } from '../components/SettingsRow';
 import { useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
 import { DEMO_CODE } from '../data/seed';
@@ -12,6 +15,8 @@ import type { ScreenProps } from '../navigation/types';
 import { isValidCode, onlyDigits } from '../utils/validation';
 
 const CODE_LENGTH = DEMO_CODE.length;
+/** Telegram's green for a correct code. */
+const ACCEPTED = '#4BCB1C';
 
 export default function VerificationScreen({ navigation, route }: ScreenProps<'Verification'>) {
   const { phone } = route.params;
@@ -61,9 +66,12 @@ export default function VerificationScreen({ navigation, route }: ScreenProps<'V
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <ScreenHeader title={phone} />
+      <ScreenHeader title={phone} center={<View />} />
       <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={[styles.title, { color: colors.text }]}>Enter code</Text>
+        <LinearGradient colors={TILES.blue} style={styles.badge}>
+          <Icon name="mci:message-processing" size={44} color="#FFFFFF" />
+        </LinearGradient>
+        <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Enter code</Text>
         <Text style={[styles.text, { color: colors.textSecondary }]}>
           Enter the activation code for{' '}
           <Text style={[styles.bold, { color: colors.text }]}>{phone}</Text>.
@@ -79,7 +87,7 @@ export default function VerificationScreen({ navigation, route }: ScreenProps<'V
                   key={i}
                   style={[
                     styles.box,
-                    { borderColor: accepted ? colors.badge : error ? colors.danger : active ? colors.primary : colors.separator },
+                    { borderColor: accepted ? ACCEPTED : error ? colors.danger : active ? colors.button : colors.badgeMuted, borderWidth: active || accepted || error ? 2 : 1 },
                   ]}
                 >
                   {code[i] ? (
@@ -118,13 +126,14 @@ export default function VerificationScreen({ navigation, route }: ScreenProps<'V
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 24, alignItems: 'center' },
-  title: { fontSize: 22, fontWeight: '500', marginTop: 12 },
+  content: { paddingHorizontal: 24, paddingBottom: 12, alignItems: 'center' },
+  badge: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 23, fontWeight: '700', marginTop: 18 },
   text: { fontSize: 15, textAlign: 'center', lineHeight: 22, marginTop: 10 },
   bold: { fontWeight: '500' },
   demo: { fontSize: 13, marginTop: 8, textAlign: 'center' },
   boxes: { flexDirection: 'row', marginTop: 32, gap: 10 },
-  box: { width: 46, height: 54, borderWidth: 2, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  box: { width: 46, height: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   digit: { fontSize: 24, fontWeight: '500' },
   hiddenInput: { position: 'absolute', opacity: 0, width: 1, height: 1 },
   error: { marginTop: 16, fontSize: 14, textAlign: 'center' },

@@ -1,10 +1,13 @@
 // Screen 07 — New Message (New Group, New Channel, contact list)
-import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import CardRow from '../components/CardRow';
 import ContactListItem from '../components/ContactListItem';
+import { GlassScreen, useHeaderSpace } from '../components/Glass';
 import ScreenHeader from '../components/ScreenHeader';
+import SettingsRow, { SettingsSection } from '../components/SettingsRow';
 import { useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
 import { useConversationNavigation } from '../hooks/useConversationNavigation';
@@ -16,39 +19,33 @@ export default function NewMessageScreen({ navigation }: ScreenProps<'NewMessage
   const { colors } = useAppearance();
   const { openContactChat } = useConversationNavigation();
   const contacts = useMemo(() => sortedContacts(data.contacts), [data.contacts]);
-
-  const actionRow = (icon: React.ComponentProps<typeof Ionicons>['name'], label: string, onPress: () => void) => (
-    <Pressable onPress={onPress} android_ripple={{ color: colors.ripple }} style={styles.action} accessibilityRole="button">
-      <Ionicons name={icon} size={24} color={colors.textSecondary} style={styles.actionIcon} />
-      <Text style={[styles.actionText, { color: colors.text }]}>{label}</Text>
-    </Pressable>
-  );
+  const space = { paddingTop: useHeaderSpace(4), paddingBottom: useSafeAreaInsets().bottom + 16 };
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <ScreenHeader title="New Message" />
+    <GlassScreen background={colors.sectionBackground} header={<ScreenHeader title="New Message" />}>
       <FlatList
         data={contacts}
         keyExtractor={(c) => c.id}
+        contentContainerStyle={space}
         ListHeaderComponent={
           <View>
-            {actionRow('people-outline', 'New Group', () => navigation.navigate('SelectMembers'))}
-            {actionRow('megaphone-outline', 'New Channel', () => navigation.navigate('NewChannel'))}
-            <Text style={[styles.sectionTitle, { color: colors.textSecondary, backgroundColor: colors.sectionBackground }]}>
-              Sorted by name
-            </Text>
+            <SettingsSection>
+              <SettingsRow tile="blue" icon="people" title="New Group" onPress={() => navigation.navigate('SelectMembers')} />
+              <SettingsRow tile="orange" icon="megaphone" title="New Channel" onPress={() => navigation.navigate('NewChannel')} />
+            </SettingsSection>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Sorted by name</Text>
           </View>
         }
-        renderItem={({ item }) => <ContactListItem contact={item} onPress={() => openContactChat(item.id)} />}
+        renderItem={({ item, index }) => (
+          <CardRow first={index === 0} last={index === contacts.length - 1}>
+            <ContactListItem contact={item} onPress={() => openContactChat(item.id)} />
+          </CardRow>
+        )}
       />
-    </View>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  action: { flexDirection: 'row', alignItems: 'center', height: 52, paddingHorizontal: 20 },
-  actionIcon: { marginRight: 30 },
-  actionText: { fontSize: 16 },
-  sectionTitle: { fontSize: 14, paddingHorizontal: 20, paddingVertical: 8, marginTop: 4 },
+  sectionTitle: { fontSize: 14, paddingHorizontal: 30, paddingBottom: 8 },
 });

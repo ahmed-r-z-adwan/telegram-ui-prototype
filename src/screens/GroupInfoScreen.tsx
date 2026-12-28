@@ -1,15 +1,16 @@
 // Screen 13 — Group Information
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import ContactListItem from '../components/ContactListItem';
 import EmptyState from '../components/EmptyState';
 import MediaPreview from '../components/MediaPreview';
 import ProfileHeader from '../components/ProfileHeader';
+import { GlassScreen } from '../components/Glass';
 import ScreenHeader from '../components/ScreenHeader';
 import SettingsRow, { SettingsSection } from '../components/SettingsRow';
 import { useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
+import { useChatMenu } from '../hooks/useChatMenu';
 import { useConversationNavigation } from '../hooks/useConversationNavigation';
 import type { Contact } from '../models/types';
 import type { ScreenProps } from '../navigation/types';
@@ -22,13 +23,13 @@ export default function GroupInfoScreen({ navigation, route }: ScreenProps<'Grou
   const { colors } = useAppearance();
   const { openContactChat, returnTo } = useConversationNavigation();
   const group = findConversation(data, conversationId);
+  const menu = useChatMenu(group);
 
   if (!group || group.kind !== 'group') {
     return (
-      <View style={[styles.flex, { backgroundColor: colors.background }]}>
-        <ScreenHeader title="Group Info" />
+      <GlassScreen background={colors.sectionBackground} header={<ScreenHeader title="Group Info" />}>
         <EmptyState icon="alert-circle-outline" title="Group not found" />
-      </View>
+      </GlassScreen>
     );
   }
 
@@ -37,53 +38,38 @@ export default function GroupInfoScreen({ navigation, route }: ScreenProps<'Grou
   );
   const memberCount = members.length + 1; // + current user
   const roleOf = (id: string) => (group.ownerId === id ? 'owner' : group.adminIds.includes(id) ? 'admin' : undefined);
-  const mediaTotal =
-    data.media.filter((m) => m.conversationId === group.id).length +
-    data.files.filter((f) => f.conversationId === group.id).length +
-    data.links.filter((l) => l.conversationId === group.id).length;
+  const leave = menu.find((item) => item.danger);
+  const toggleMute = () => dispatch({ type: 'TOGGLE_MUTE', conversationId: group.id });
 
   // The current user shown as a contact-like row.
   const meAsContact: Contact = { ...data.me, status: 'online', isOnline: true, firstName: data.me.firstName, lastName: `${data.me.lastName} (you)` };
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.sectionBackground }]}>
-      <ProfileHeader
-        id={group.id}
-        name={group.title}
-        status={plural(memberCount, 'member', 'members')}
-        image={group.avatar}
-        fab={{ icon: 'chatbubble', label: 'Open group chat', onPress: () => returnTo('GroupChat', group.id) }}
-      >
-        <SettingsSection title="Info">
-          <SettingsRow title={group.description || 'No description yet'} subtitle="Description" />
-        </SettingsSection>
-        <SettingsSection>
-          <SettingsRow
-            icon="notifications-outline"
-            title="Notifications"
-            subtitle={group.muted ? 'Off' : 'On'}
-            switchValue={!group.muted}
-            onSwitchChange={() => dispatch({ type: 'TOGGLE_MUTE', conversationId: group.id })}
-          />
-          <SettingsRow
-            icon="images-outline"
-            title="Shared Media"
-            value={`${mediaTotal}`}
-            onPress={() => navigation.navigate('SharedMedia', { conversationId: group.id })}
-          />
-        </SettingsSection>
-        <SettingsSection title={plural(memberCount, 'member', 'members')}>
-          <ContactListItem contact={meAsContact} rightLabel={roleOf('me')} onPress={() => navigation.navigate('Settings')} />
-          {members.map((m) => (
-            <ContactListItem key={m.id} contact={m} rightLabel={roleOf(m.id)} onPress={() => openContactChat(m.id)} />
-          ))}
-        </SettingsSection>
-        <MediaPreview conversationId={group.id} />
-      </ProfileHeader>
-    </View>
+    <ProfileHeader
+      id={group.id}
+      name={group.title}
+      status={plural(memberCount, 'member', 'members')}
+      image={group.avatar}
+      menu={menu}
+      actions={[
+        { icon: 'chatbubble', label: 'Message', onPress: () => returnTo('GroupChat', group.id) },
+        group.muted
+          ? { icon: 'notifications-off', label: 'Unmute', onPress: toggleMute }
+          : { icon: 'notifications', label: 'Mute', onPress: toggleMute },
+        { icon: 'images', label: 'Media', onPress: () => navigation.navigate('SharedMedia', { conversationId: group.id }) },
+        ...(leave ? [{ icon: 'exit-outline' as const, label: 'Leave', onPress: leave.onPress }] : []),
+      ]}
+    >
+      <SettingsSection>
+        <SettingsRow title={group.description || 'No description yet'} subtitle="Description" />
+      </SettingsSection>
+      <SettingsSection title={plural(memberCount, 'member', 'members')}>
+        <ContactListItem contact={meAsContact} rightLabel={roleOf('me')} onPress={() => navigation.popTo('Main', { screen: 'MyProfile' })} />
+        {members.map((m) => (
+          <ContactListItem key={m.id} contact={m} rightLabel={roleOf(m.id)} onPress={() => openContactChat(m.id)} />
+        ))}
+      </SettingsSection>
+      <MediaPreview conversationId={group.id} />
+    </ProfileHeader>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-});

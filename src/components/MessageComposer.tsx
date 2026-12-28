@@ -1,7 +1,7 @@
 /**
- * Bottom input bar of a chat, as in Telegram for Android: emoji button, text
- * field, paper clip and microphone. As soon as there is text, the clip and
- * the microphone give way to the send button.
+ * Floating message field of Telegram 13: one glass capsule with the emoji
+ * button, the text, the paper clip and a round blue button. The button is the
+ * microphone until there is text, then it becomes "send".
  *
  * It also shows what the message refers to (a reply or an edit) and keeps the
  * unsent text as a draft.
@@ -16,7 +16,9 @@ import { useAppearance } from '../context/AppearanceContext';
 import type { VoiceNote } from '../models/types';
 import { formatDuration, makeWaveform } from '../utils/voice';
 import EmojiPanel from './EmojiPanel';
+import { Glass } from './Glass';
 import PhotoPickerSheet from './PhotoPickerSheet';
+import ScalePressable from './ScalePressable';
 import VoiceRecorderButton from './VoiceRecorderButton';
 
 export interface ComposerContext {
@@ -126,9 +128,10 @@ export default function MessageComposer({
   const showMic = !canSend && !!onSendVoice && !editingId;
 
   return (
-    <View style={{ backgroundColor: colors.inputBackground }}>
+    <View style={[styles.dock, { paddingBottom: emojiOpen ? 0 : insets.bottom + 7 }]} pointerEvents="box-none">
+      <Glass radius={22} tone="chat">
       {context ? (
-        <Animated.View entering={FadeIn.duration(150)} style={[styles.context, { borderBottomColor: colors.separator }]}>
+        <Animated.View entering={FadeIn.duration(150)} style={styles.context}>
           <View style={styles.contextIcon}>
             <Ionicons name={context.mode === 'reply' ? 'arrow-undo-outline' : 'pencil-outline'} size={24} color={colors.primary} />
           </View>
@@ -146,7 +149,7 @@ export default function MessageComposer({
         </Animated.View>
       ) : null}
 
-      <View style={[styles.bar, { paddingBottom: emojiOpen ? 0 : insets.bottom }]}>
+      <View style={styles.bar}>
         {recording ? (
           <RecordingStatus dragX={dragX} />
         ) : (
@@ -158,7 +161,7 @@ export default function MessageComposer({
               accessibilityLabel={emojiOpen ? 'Show keyboard' : 'Show emoji'}
               hitSlop={6}
             >
-              <MaterialCommunityIcons name={emojiOpen ? 'keyboard-outline' : 'emoticon-outline'} size={27} color={colors.textSecondary} />
+              <MaterialCommunityIcons name={emojiOpen ? 'keyboard-outline' : 'emoticon-outline'} size={26} color={colors.composerIcon} />
             </Pressable>
             <TextInput
               ref={inputRef}
@@ -167,7 +170,7 @@ export default function MessageComposer({
               onChangeText={setText}
               onFocus={() => setEmojiOpen(false)}
               placeholder={placeholder}
-              placeholderTextColor={colors.textSecondary}
+              placeholderTextColor={colors.composerIcon}
               cursorColor={colors.primary}
               selectionColor={colors.primary}
               multiline
@@ -185,7 +188,7 @@ export default function MessageComposer({
                   accessibilityRole="button"
                   accessibilityLabel="Attach photo"
                 >
-                  <MaterialCommunityIcons name="paperclip" size={26} color={colors.textSecondary} style={styles.clipIcon} />
+                  <MaterialCommunityIcons name="paperclip" size={25} color={colors.composerIcon} style={styles.clipIcon} />
                 </Pressable>
               </Animated.View>
             ) : null}
@@ -208,28 +211,23 @@ export default function MessageComposer({
             }}
           />
         ) : (
-          <Animated.View entering={ZoomIn.duration(140)}>
-            <Pressable
-              style={styles.icon}
-              onPress={send}
-              disabled={!canSend}
-              accessibilityRole="button"
-              accessibilityLabel={editingId ? 'Save changes' : 'Send message'}
-              accessibilityState={{ disabled: !canSend }}
-            >
-              <Ionicons
-                name={editingId ? 'checkmark-circle' : 'send'}
-                size={editingId ? 32 : 25}
-                color={canSend ? colors.primary : colors.textSecondary}
-                style={{ opacity: canSend ? 1 : 0.5 }}
-              />
-            </Pressable>
-          </Animated.View>
+          <ScalePressable
+            onPress={send}
+            disabled={!canSend}
+            style={[styles.send, { backgroundColor: canSend ? colors.button : colors.badgeMuted }]}
+            accessibilityLabel={editingId ? 'Save changes' : 'Send message'}
+            accessibilityState={{ disabled: !canSend }}
+          >
+            <Animated.View key={editingId ? 'edit' : 'send'} entering={ZoomIn.duration(140)}>
+              <Ionicons name={editingId ? 'checkmark' : 'send'} size={editingId ? 24 : 18} color="#FFFFFF" style={editingId ? null : styles.plane} />
+            </Animated.View>
+          </ScalePressable>
         )}
       </View>
+      </Glass>
 
       {hint ? (
-        <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(150)} style={[styles.hint, { bottom: insets.bottom + 58 }]} pointerEvents="none">
+        <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(150)} style={[styles.hint, { bottom: insets.bottom + 60 }]} pointerEvents="none">
           <Text style={styles.hintText}>Hold to record a voice message</Text>
         </Animated.View>
       ) : null}
@@ -277,20 +275,23 @@ function RecordingStatus({ dragX }: { dragX: ReturnType<typeof useSharedValue<nu
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  bar: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 52, paddingHorizontal: 2 },
-  icon: { width: 48, height: 52, alignItems: 'center', justifyContent: 'center' },
-  clip: { width: 44, height: 52, alignItems: 'center', justifyContent: 'center' },
+  dock: { paddingHorizontal: 7, paddingTop: 4 },
+  bar: { flexDirection: 'row', alignItems: 'flex-end', minHeight: 44 },
+  icon: { width: 46, height: 44, alignItems: 'center', justifyContent: 'center' },
+  clip: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
   clipIcon: { transform: [{ rotate: '225deg' }] },
-  input: { flex: 1, fontSize: 18, paddingTop: 13, paddingBottom: 14, maxHeight: 140 },
-  context: { flexDirection: 'row', alignItems: 'center', height: 50, borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 2 },
-  contextIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  send: { width: 38, height: 38, borderRadius: 19, margin: 3, alignItems: 'center', justifyContent: 'center' },
+  plane: { marginLeft: 2 },
+  input: { flex: 1, fontSize: 17, lineHeight: 22, paddingTop: 11, paddingBottom: 11, maxHeight: 140 },
+  context: { flexDirection: 'row', alignItems: 'center', height: 48, paddingTop: 4 },
+  contextIcon: { width: 46, height: 44, alignItems: 'center', justifyContent: 'center' },
   contextTitle: { fontSize: 14, fontWeight: '500' },
   contextText: { fontSize: 14, marginTop: 1 },
-  recording: { flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
+  recording: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
   dot: { width: 10, height: 10, borderRadius: 5, marginRight: 10 },
   timer: { fontSize: 16, minWidth: 58, fontVariant: ['tabular-nums'] },
   slide: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   slideText: { fontSize: 16 },
-  hint: { position: 'absolute', right: 10, backgroundColor: 'rgba(30,38,47,0.92)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 },
+  hint: { position: 'absolute', right: 10, backgroundColor: 'rgba(30,38,47,0.92)', borderRadius: 14, paddingHorizontal: 13, paddingVertical: 8 },
   hintText: { color: '#FFFFFF', fontSize: 14 },
 });

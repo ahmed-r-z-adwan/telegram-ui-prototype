@@ -1,14 +1,16 @@
 // Screen 17 — Channel Information
+import * as Clipboard from 'expo-clipboard';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import EmptyState from '../components/EmptyState';
 import MediaPreview from '../components/MediaPreview';
 import ProfileHeader from '../components/ProfileHeader';
+import { GlassScreen } from '../components/Glass';
 import ScreenHeader from '../components/ScreenHeader';
 import SettingsRow, { SettingsSection } from '../components/SettingsRow';
 import { useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
+import { useChatMenu } from '../hooks/useChatMenu';
 import { useConversationNavigation } from '../hooks/useConversationNavigation';
 import type { ScreenProps } from '../navigation/types';
 import { formatThousands, plural } from '../utils/format';
@@ -20,54 +22,45 @@ export default function ChannelInfoScreen({ navigation, route }: ScreenProps<'Ch
   const { colors } = useAppearance();
   const { returnTo } = useConversationNavigation();
   const channel = findConversation(data, conversationId);
+  const menu = useChatMenu(channel);
 
   if (!channel || channel.kind !== 'channel') {
     return (
-      <View style={[styles.flex, { backgroundColor: colors.background }]}>
-        <ScreenHeader title="Channel Info" />
+      <GlassScreen background={colors.sectionBackground} header={<ScreenHeader title="Channel Info" />}>
         <EmptyState icon="alert-circle-outline" title="Channel not found" />
-      </View>
+      </GlassScreen>
     );
   }
 
-  const mediaCount = data.media.filter((m) => m.conversationId === channel.id).length;
+  const leave = menu.find((item) => item.danger);
+  const toggleMute = () => dispatch({ type: 'TOGGLE_MUTE', conversationId: channel.id });
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.sectionBackground }]}>
-      <ProfileHeader
-        id={channel.id}
-        name={channel.title}
-        status={plural(channel.subscriberCount, 'subscriber', 'subscribers')}
-        image={channel.avatar}
-        fab={{ icon: 'megaphone', label: 'Open channel feed', onPress: () => returnTo('ChannelFeed', channel.id) }}
-      >
-        <SettingsSection title="Info">
-          <SettingsRow title={channel.description || 'No description'} subtitle="Description" />
-          <SettingsRow title={`t.me/${channel.username}`} subtitle="Link (sample, not a real channel)" />
-          <SettingsRow title={formatThousands(channel.subscriberCount)} subtitle="Subscribers" />
-        </SettingsSection>
-        <SettingsSection>
-          <SettingsRow
-            icon="notifications-outline"
-            title="Notifications"
-            subtitle={channel.muted ? 'Off' : 'On'}
-            switchValue={!channel.muted}
-            onSwitchChange={() => dispatch({ type: 'TOGGLE_MUTE', conversationId: channel.id })}
-          />
-          <SettingsRow
-            icon="images-outline"
-            title="Shared Media"
-            value={`${mediaCount}`}
-            onPress={() => navigation.navigate('SharedMedia', { conversationId: channel.id })}
-          />
-          <SettingsRow icon="megaphone-outline" title="Open Channel Feed" onPress={() => returnTo('ChannelFeed', channel.id)} />
-        </SettingsSection>
-        <MediaPreview conversationId={channel.id} />
-      </ProfileHeader>
-    </View>
+    <ProfileHeader
+      id={channel.id}
+      name={channel.title}
+      status={plural(channel.subscriberCount, 'subscriber', 'subscribers')}
+      image={channel.avatar}
+      menu={menu}
+      actions={[
+        { icon: 'megaphone', label: 'Open Feed', onPress: () => returnTo('ChannelFeed', channel.id) },
+        channel.muted
+          ? { icon: 'notifications-off', label: 'Unmute', onPress: toggleMute }
+          : { icon: 'notifications', label: 'Mute', onPress: toggleMute },
+        { icon: 'images', label: 'Media', onPress: () => navigation.navigate('SharedMedia', { conversationId: channel.id }) },
+        ...(leave ? [{ icon: 'exit-outline' as const, label: 'Leave', onPress: leave.onPress }] : []),
+      ]}
+    >
+      <SettingsSection>
+        <SettingsRow title={channel.description || 'No description'} subtitle="Description" />
+        <SettingsRow
+          title={`t.me/${channel.username}`}
+          subtitle="Link (sample, not a real channel)"
+          onPress={() => void Clipboard.setStringAsync(`t.me/${channel.username}`)}
+        />
+        <SettingsRow title={formatThousands(channel.subscriberCount)} subtitle="Subscribers" />
+      </SettingsSection>
+      <MediaPreview conversationId={channel.id} />
+    </ProfileHeader>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-});

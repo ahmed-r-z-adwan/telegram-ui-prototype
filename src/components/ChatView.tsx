@@ -1,5 +1,6 @@
 /**
- * Message list + composer shared by Private Chat and Group Chat.
+ * Message list + composer shared by Private Chat and Group Chat, both drawn
+ * inside <ChatFrame>, where the header and the composer float above the list.
  * Builds a list of date separators and MessageBubbles from shared state and
  * connects them to the actions: reply, react, copy, forward, pin, edit, delete.
  */
@@ -11,16 +12,14 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   GestureResponderEvent,
-  KeyboardAvoidingView,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, { FadeInDown, ZoomIn, ZoomOut } from 'react-native-reanimated';
+import Animated, { FadeInDown, useAnimatedReaction, useAnimatedRef, useScrollOffset, ZoomIn, ZoomOut } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
@@ -37,9 +36,11 @@ import { hapticImpact } from '../utils/haptics';
 import { measurePressed } from '../utils/measure';
 import { findContact, findConversation, fullName, messagesFor, messageSummary, senderName } from '../utils/selectors';
 import Avatar from './Avatar';
-import ChatWallpaper from './ChatWallpaper';
+import { GradientCell, GradientListContext } from './BubbleFill';
+import ChatFrame from './ChatFrame';
 import DateSeparator from './DateSeparator';
 import ForwardSheet from './ForwardSheet';
+import { Glass } from './Glass';
 import MessageBubble from './MessageBubble';
 import MessageComposer, { ComposerContext } from './MessageComposer';
 import PinnedMessageBar from './PinnedMessageBar';
@@ -53,19 +54,21 @@ type ListItem =
 interface Props {
   conversationId: string;
   isGroup: boolean;
+  /** Floating app bar of the chat. */
+  header: React.ReactNode;
 }
 
 const DOUBLE_TAP_MS = 230;
 const DEFAULT_REACTION = '❤️';
 
-export default function ChatView({ conversationId, isGroup }: Props) {
+export default function ChatView({ conversationId, isGroup, header }: Props) {
   const { data, dispatch } = useAppData();
   const { colors } = useAppearance();
   const showDialog = useDialog();
   const { send, setActiveChat } = useChatSimulator();
   const { openConversation } = useConversationNavigation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const listRef = useRef<FlatList<ListItem>>(null);
+  const listRef = useAnimatedRef<FlatList<ListItem>>();
 
   const [context, setContext] = useState<ComposerContext | undefined>(undefined);
   const [menu, setMenu] = useState<{ message: Message; x: number; y: number } | null>(null);
@@ -113,10 +116,17 @@ export default function ChatView({ conversationId, isGroup }: Props) {
   if (!scrolledUp && seenCount !== messages.length) setSeenCount(messages.length);
   const newBelow = scrolledUp ? Math.max(0, messages.length - seenCount) : 0;
 
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const up = e.nativeEvent.contentOffset.y > 260;
-    if (up !== scrolledUp) setScrolledUp(up);
-  };
+  // Runs on the UI thread: gradient bubbles need the position in every frame.
+  const { height } = useWindowDimensions();
+  const scroll = useScrollOffset(listRef);
+  useAnimatedReaction(
+    () => scroll.get() > 260,
+    (up, before) => {
+      if (before !== null && up !== before) scheduleOnRN(setScrolledUp, up);
+    },
+  );
+  const [listHeight, setListHeight] = useState(height);
+  const gradientList = useMemo(() => ({ scroll, height: listHeight }), [scroll, listHeight]);
   const scrollToEnd = () => listRef.current?.scrollToOffset({ offset: 0, animated: true });
 
   const goToMessage = (id: string) => {
@@ -283,68 +293,81 @@ export default function ChatView({ conversationId, isGroup }: Props) {
     );
   };
 
-  return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ChatWallpaper>
-        {pinned ? (
-          <PinnedMessageBar
-            text={messageSummary(pinned)}
-            onPress={() => goToMessage(pinned.id)}
-            onUnpin={() => dispatch({ type: 'PIN_MESSAGE', conversationId, messageId: undefined })}
-          />
-        ) : null}
-        <View style={styles.flex}>
-          {items.length === 0 ? (
-            <View style={styles.emptyWrap} pointerEvents="none">
-              <DateSeparator label="No messages here yet. Say hello! 👋" />
-            </View>
-          ) : null}
-          <FlatList
-            ref={listRef}
-            data={items}
-            inverted
-            keyExtractor={(item) => item.key}
-            renderItem={renderItem}
-            contentContainerStyle={styles.listContent}
-            onScroll={onScroll}
-            scrollEventThrottle={32}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="interactive"
-            // Rows have different heights: jump close first, then precisely.
-            onScrollToIndexFailed={({ index, averageItemLength }) => {
-              listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: true });
-              setTimeout(() => listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 }), 250);
-            }}
-          />
-          {scrolledUp ? (
-            <Animated.View entering={ZoomIn.duration(160)} exiting={ZoomOut.duration(140)} style={styles.downWrap}>
-              <Pressable
-                onPress={scrollToEnd}
-                style={[styles.down, { backgroundColor: colors.menu }]}
-                accessibilityRole="button"
-                accessibilityLabel={newBelow ? `Scroll down, ${newBelow} new` : 'Scroll down'}
-              >
-                <Ionicons name="chevron-down" size={26} color={colors.textSecondary} />
-              </Pressable>
-              {newBelow > 0 ? (
-                <View style={[styles.downBadge, { backgroundColor: colors.badge }]} pointerEvents="none">
-                  <Text style={styles.downBadgeText}>{newBelow}</Text>
-                </View>
-              ) : null}
-            </Animated.View>
-          ) : null}
+  const downButton = scrolledUp ? (
+    <Animated.View entering={ZoomIn.duration(160)} exiting={ZoomOut.duration(140)} style={styles.downWrap}>
+      <Pressable
+        onPress={scrollToEnd}
+        accessibilityRole="button"
+        accessibilityLabel={newBelow ? `Scroll down, ${newBelow} new` : 'Scroll down'}
+      >
+        <Glass radius={22} tone="chat" style={styles.down}>
+          <Ionicons name="chevron-down" size={24} color={colors.composerIcon} />
+        </Glass>
+      </Pressable>
+      {newBelow > 0 ? (
+        <View style={[styles.downBadge, { backgroundColor: colors.badge }]} pointerEvents="none">
+          <Text style={styles.downBadgeText}>{newBelow}</Text>
         </View>
-      </ChatWallpaper>
+      ) : null}
+    </Animated.View>
+  ) : null;
 
-      <MessageComposer
-        onSend={sendText}
-        onSendPhotos={(images) => images.forEach((image) => submit({ kind: 'photo', image }))}
-        onSendVoice={(voice) => submit({ kind: 'voice', voice })}
-        context={context}
-        onCancelContext={() => setContext(undefined)}
-        initialText={data.drafts[conversationId]}
-        onSaveDraft={(text) => dispatch({ type: 'SET_DRAFT', conversationId, text })}
-      />
+  return (
+    <>
+      <ChatFrame
+        header={header}
+        aboveDock={downButton}
+        pinned={
+          pinned ? (
+            <PinnedMessageBar
+              text={messageSummary(pinned)}
+              onPress={() => goToMessage(pinned.id)}
+              onUnpin={() => dispatch({ type: 'PIN_MESSAGE', conversationId, messageId: undefined })}
+            />
+          ) : undefined
+        }
+        dock={
+          <MessageComposer
+            onSend={sendText}
+            onSendPhotos={(images) => images.forEach((image) => submit({ kind: 'photo', image }))}
+            onSendVoice={(voice) => submit({ kind: 'voice', voice })}
+            context={context}
+            onCancelContext={() => setContext(undefined)}
+            initialText={data.drafts[conversationId]}
+            onSaveDraft={(text) => dispatch({ type: 'SET_DRAFT', conversationId, text })}
+          />
+        }
+      >
+        {(space) => (
+          <GradientListContext.Provider value={gradientList}>
+            {items.length === 0 ? (
+              <View style={styles.emptyWrap} pointerEvents="none">
+                <DateSeparator label="No messages here yet. Say hello! 👋" />
+              </View>
+            ) : null}
+            <FlatList
+              ref={listRef}
+              data={items}
+              inverted
+              keyExtractor={(item) => item.key}
+              renderItem={renderItem}
+              CellRendererComponent={GradientCell}
+              // The list is upside down, so its "top" is the edge at the composer.
+              contentContainerStyle={{ paddingTop: space.bottom + 4, paddingBottom: space.top + 8 }}
+              onLayout={(e) => setListHeight(e.nativeEvent.layout.height)}
+              scrollEventThrottle={16}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="interactive"
+              showsVerticalScrollIndicator={false}
+              // Rows have different heights: jump close first, then precisely.
+              onScrollToIndexFailed={({ index, averageItemLength }) => {
+                listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: true });
+                setTimeout(() => listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 }), 250);
+              }}
+            />
+          </GradientListContext.Provider>
+        )}
+      </ChatFrame>
 
       <PopupMenu
         visible={menu !== null}
@@ -366,20 +389,18 @@ export default function ChatView({ conversationId, isGroup }: Props) {
         onClose={() => setForwarding(null)}
         onSelect={(targetId) => forwarding && forward(forwarding, targetId)}
       />
-    </KeyboardAvoidingView>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  listContent: { paddingVertical: 8 },
   emptyWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center' },
   groupRow: { flexDirection: 'row', alignItems: 'flex-end' },
   avatarColumn: { width: 50, paddingLeft: 8, paddingBottom: 2 },
   // The avatar column already gives the left margin of the row.
   groupBubble: { flex: 1, marginLeft: -6 },
-  downWrap: { position: 'absolute', right: 10, bottom: 10 },
-  down: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', elevation: 3 },
+  downWrap: { alignSelf: 'flex-end', marginRight: 8, marginBottom: 6 },
+  down: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   downBadge: { position: 'absolute', top: -8, alignSelf: 'center', minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', elevation: 4 },
   downBadgeText: { color: '#FFFFFF', fontSize: 13, fontWeight: '500' },
 });

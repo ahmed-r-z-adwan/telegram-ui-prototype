@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlatList, GestureResponderEvent, Image, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { FlatList, GestureResponderEvent, Image, Pressable, StyleSheet, useWindowDimensions, ViewStyle } from 'react-native';
 
 import { getImage } from '../data/images';
 import type { MediaItem } from '../models/types';
@@ -8,13 +8,15 @@ interface Props {
   items: MediaItem[];
   onSelect: (item: MediaItem, event: GestureResponderEvent) => void;
   ListEmptyComponent?: React.ReactElement;
+  /** Space for the floating header above the grid. */
+  contentStyle?: ViewStyle;
 }
 
 const COLUMNS = 3;
 const GAP = 2;
 
 /** Three-column square thumbnail grid (Shared Media > Media tab). */
-export default function MediaGrid({ items, onSelect, ListEmptyComponent }: Props) {
+export default function MediaGrid({ items, onSelect, ListEmptyComponent, contentStyle }: Props) {
   const { width } = useWindowDimensions();
   const size = (width - GAP * (COLUMNS - 1)) / COLUMNS;
   return (
@@ -22,7 +24,7 @@ export default function MediaGrid({ items, onSelect, ListEmptyComponent }: Props
       data={items}
       keyExtractor={(m) => m.id}
       numColumns={COLUMNS}
-      contentContainerStyle={items.length === 0 ? styles.emptyContainer : undefined}
+      contentContainerStyle={[contentStyle, items.length === 0 ? styles.emptyContainer : null]}
       ListEmptyComponent={ListEmptyComponent}
       renderItem={({ item, index }) => (
         <Pressable

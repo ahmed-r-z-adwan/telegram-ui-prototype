@@ -64,10 +64,10 @@ export function useDialog(): (options: DialogOptions) => void {
 
 const styles = StyleSheet.create({
   dim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: 28 },
-  card: { width: '100%', maxWidth: 356, borderRadius: 14, paddingTop: 20, paddingBottom: 8, boxShadow: '0px 6px 20px rgba(0,0,0,0.3)' },
-  title: { fontSize: 20, fontWeight: '500', paddingHorizontal: 24 },
+  card: { width: '100%', maxWidth: 356, borderRadius: 24, paddingTop: 20, paddingBottom: 8, boxShadow: '0px 6px 20px rgba(0,0,0,0.3)' },
+  title: { fontSize: 19, fontWeight: '600', paddingHorizontal: 24 },
   message: { fontSize: 16, lineHeight: 22, paddingHorizontal: 24, marginTop: 10 },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end', gap: 4, paddingHorizontal: 12, marginTop: 14 },
-  button: { height: 40, minWidth: 64, borderRadius: 8, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  buttonText: { fontSize: 15, fontWeight: '500' },
+  button: { height: 40, minWidth: 64, borderRadius: 20, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  buttonText: { fontSize: 15.5, fontWeight: '600' },
 });

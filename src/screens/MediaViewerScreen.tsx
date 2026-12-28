@@ -1,5 +1,6 @@
 // Screen 11 — Media Viewer (grows out of the tapped photo, swipe, zoom, drag to close)
 import { Ionicons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BackHandler,
@@ -16,6 +17,7 @@ import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTi
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import ScalePressable from '../components/ScalePressable';
 import ZoomableImage from '../components/ZoomableImage';
 import { useAppData } from '../context/AppDataContext';
 import { getImage } from '../data/images';
@@ -117,6 +119,7 @@ export default function MediaViewerScreen({ navigation, route }: ScreenProps<'Me
   const showBars = barsVisible && !zoomed;
   return (
     <View style={styles.flex}>
+      <StatusBar style="light" />
       <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdrop]} />
       <Animated.View style={[styles.flex, flight]}>
         <FlatList
@@ -144,17 +147,19 @@ export default function MediaViewerScreen({ navigation, route }: ScreenProps<'Me
       </Animated.View>
 
       {/* Top bar: back, sender, date, counter */}
-      <Animated.View style={[styles.top, { paddingTop: insets.top }, chrome]} pointerEvents={showBars ? 'auto' : 'none'}>
-        <Pressable onPress={close} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back to gallery" hitSlop={8}>
+      <Animated.View style={[styles.top, { top: insets.top }, chrome]} pointerEvents={showBars ? 'auto' : 'none'}>
+        <ScalePressable onPress={close} style={[styles.pill, styles.round]} accessibilityLabel="Back to gallery" hitSlop={8}>
           <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
-        </Pressable>
-        <View style={styles.flex}>
+        </ScalePressable>
+        <View style={[styles.pill, styles.names]}>
           <Text style={styles.sender} numberOfLines={1}>
             {senderName(data, current.senderId)}
           </Text>
           <Text style={styles.date}>{formatFullDate(current.date)}</Text>
         </View>
-        <Text style={styles.counter}>{`${index + 1} of ${items.length}`}</Text>
+        <View style={[styles.pill, styles.count]}>
+          <Text style={styles.counter}>{`${index + 1} of ${items.length}`}</Text>
+        </View>
       </Animated.View>
 
       {/* Bottom: caption + thumbnails of the same conversation */}
@@ -184,11 +189,15 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   backdrop: { backgroundColor: '#000000' },
   missing: { backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' },
-  top: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.45)', paddingRight: 16 },
-  iconButton: { width: 52, height: 56, alignItems: 'center', justifyContent: 'center' },
-  sender: { color: '#FFFFFF', fontSize: 18, fontWeight: '500' },
-  date: { color: '#C8C8C8', fontSize: 14, marginTop: 1 },
-  counter: { color: '#FFFFFF', fontSize: 14 },
+  top: { position: 'absolute', left: 0, right: 0, height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 6 },
+  // Dark glass: it lies on a photo, so it is the same in both themes.
+  pill: { height: 46, borderRadius: 23, justifyContent: 'center', backgroundColor: 'rgba(38,38,40,0.72)', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.16)' },
+  round: { width: 46, alignItems: 'center' },
+  names: { flex: 1, paddingHorizontal: 17 },
+  count: { paddingHorizontal: 15 },
+  sender: { color: '#FFFFFF', fontSize: 16.5, fontWeight: '600' },
+  date: { color: '#C8C8C8', fontSize: 13 },
+  counter: { color: '#FFFFFF', fontSize: 14, fontWeight: '500' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 16, paddingTop: 12, gap: 12 },
   caption: { color: '#FFFFFF', fontSize: 16, lineHeight: 22 },
   thumbs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },

@@ -2,6 +2,7 @@
  * One native stack. When signed out only the sign-in screens exist; after
  * a successful verification the main screens replace them, so Android Back
  * from the Chat List leaves the app instead of returning to the code screen.
+ * "Main" holds the four tabs (MainTabs.tsx); chats and details open above it.
  */
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -13,9 +14,7 @@ import { useAppearance } from '../context/AppearanceContext';
 import ChannelFeedScreen from '../screens/ChannelFeedScreen';
 import ChannelInfoScreen from '../screens/ChannelInfoScreen';
 import ChatAppearanceScreen from '../screens/ChatAppearanceScreen';
-import ChatListScreen from '../screens/ChatListScreen';
 import ContactProfileScreen from '../screens/ContactProfileScreen';
-import ContactsScreen from '../screens/ContactsScreen';
 import GroupChatScreen from '../screens/GroupChatScreen';
 import GroupDetailsScreen from '../screens/GroupDetailsScreen';
 import GroupInfoScreen from '../screens/GroupInfoScreen';
@@ -26,10 +25,10 @@ import PhoneNumberScreen from '../screens/PhoneNumberScreen';
 import PrivateChatScreen from '../screens/PrivateChatScreen';
 import SearchScreen from '../screens/SearchScreen';
 import SelectMembersScreen from '../screens/SelectMembersScreen';
-import SettingsScreen from '../screens/SettingsScreen';
 import SharedMediaScreen from '../screens/SharedMediaScreen';
 import VerificationScreen from '../screens/VerificationScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
+import MainTabs from './MainTabs';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -47,14 +46,13 @@ export default function AppNavigator() {
 
   return (
     <NavigationContainer theme={navTheme}>
-      {/* Every screen has a coloured app bar; Welcome sets its own style. */}
-      <StatusBar style="light" />
+      {/* The bars are glass now, so the icons follow the theme. */}
+      <StatusBar style={colors.mode === 'dark' ? 'light' : 'dark'} />
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
         {signedIn ? (
           <>
-            <Stack.Screen name="ChatList" component={ChatListScreen} />
+            <Stack.Screen name="Main" component={MainTabs} />
             <Stack.Screen name="Search" component={SearchScreen} options={{ animation: 'fade' }} />
-            <Stack.Screen name="Contacts" component={ContactsScreen} />
             <Stack.Screen name="NewMessage" component={NewMessageScreen} />
             <Stack.Screen name="PrivateChat" component={PrivateChatScreen} />
             <Stack.Screen name="ContactProfile" component={ContactProfileScreen} />
@@ -67,7 +65,6 @@ export default function AppNavigator() {
             <Stack.Screen name="ChannelFeed" component={ChannelFeedScreen} />
             <Stack.Screen name="ChannelInfo" component={ChannelInfoScreen} />
             <Stack.Screen name="NewChannel" component={NewChannelScreen} />
-            <Stack.Screen name="Settings" component={SettingsScreen} />
             <Stack.Screen name="ChatAppearance" component={ChatAppearanceScreen} />
           </>
         ) : (

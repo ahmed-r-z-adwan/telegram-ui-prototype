@@ -11,6 +11,7 @@ import type { ChannelPost as ChannelPostModel } from '../models/types';
 import { formatCount, formatTime } from '../utils/format';
 import BubbleTail from './BubbleTail';
 import ReactionChips from './ReactionChips';
+import ScalePressable from './ScalePressable';
 
 interface Props {
   post: ChannelPostModel;
@@ -18,9 +19,10 @@ interface Props {
   image?: ImageSourcePropType;
   onImagePress?: (event: GestureResponderEvent) => void;
   onReact: (emoji: string) => void;
+  onShare: () => void;
 }
 
-export default function ChannelPost({ post, channelTitle, image, onImagePress, onReact }: Props) {
+export default function ChannelPost({ post, channelTitle, image, onImagePress, onReact, onShare }: Props) {
   const { colors, settings } = useAppearance();
   return (
     <View style={styles.wrap}>
@@ -46,12 +48,16 @@ export default function ChannelPost({ post, channelTitle, image, onImagePress, o
           </View>
         </View>
       </View>
+      <ScalePressable onPress={onShare} depth={0.14} style={[styles.share, { backgroundColor: colors.serviceBubble }]} accessibilityLabel="Share post">
+        <Ionicons name="arrow-redo" size={17} color="#FFFFFF" />
+      </ScalePressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginLeft: 14, marginRight: 40, marginVertical: 4, maxWidth: 380 },
+  wrap: { marginLeft: 14, marginRight: 48, marginVertical: 4, maxWidth: 380 },
+  share: { position: 'absolute', right: -42, bottom: 4, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   bubble: { borderRadius: 17, borderBottomLeftRadius: 0, overflow: 'hidden', boxShadow: '0px 1px 1px rgba(0,0,0,0.10)' },
   channel: { fontWeight: '500', fontSize: 14, paddingTop: 7, paddingHorizontal: 10, paddingBottom: 4 },
   pad: { paddingHorizontal: 10, paddingBottom: 7 },

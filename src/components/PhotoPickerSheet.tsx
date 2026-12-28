@@ -67,7 +67,7 @@ export default function PhotoPickerSheet({ visible, onClose, onSend }: Props) {
               onSend(selected);
               close();
             }}
-            style={[styles.send, { backgroundColor: colors.fab }]}
+            style={[styles.send, { backgroundColor: colors.button }]}
             accessibilityRole="button"
             accessibilityLabel={`Send ${selected.length} ${selected.length === 1 ? 'photo' : 'photos'}`}
           >

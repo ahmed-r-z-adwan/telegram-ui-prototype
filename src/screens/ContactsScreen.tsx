@@ -1,16 +1,19 @@
 // Screen 06 — Contacts (alphabetical, searchable)
 import React, { useMemo, useState } from 'react';
-import { SectionList, StyleSheet, Text, View } from 'react-native';
+import { SectionList, StyleSheet, Text } from 'react-native';
 
+import CardRow from '../components/CardRow';
 import ContactListItem from '../components/ContactListItem';
 import EmptyState from '../components/EmptyState';
+import { GlassScreen, useHeaderSpace } from '../components/Glass';
 import ScreenHeader from '../components/ScreenHeader';
 import SearchInput from '../components/SearchInput';
 import { useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
+import { useTabBarSpace } from '../context/TabBarContext';
 import { useConversationNavigation } from '../hooks/useConversationNavigation';
 import type { Contact } from '../models/types';
-import type { ScreenProps } from '../navigation/types';
+import type { TabScreenProps } from '../navigation/types';
 import { fullName, sortedContacts } from '../utils/selectors';
 
 /** Groups sorted contacts into A, B, C... sections. */
@@ -23,11 +26,13 @@ export function alphabetSections(contacts: Contact[]) {
   return Array.from(map, ([title, data]) => ({ title, data }));
 }
 
-export default function ContactsScreen(_props: ScreenProps<'Contacts'>) {
+export default function ContactsScreen(_props: TabScreenProps<'Contacts'>) {
   const { data } = useAppData();
   const { colors } = useAppearance();
   const { openContactChat } = useConversationNavigation();
   const [query, setQuery] = useState('');
+  const top = useHeaderSpace();
+  const bottom = useTabBarSpace() + 12;
 
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -36,25 +41,39 @@ export default function ContactsScreen(_props: ScreenProps<'Contacts'>) {
   }, [data.contacts, query]);
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <ScreenHeader title="Contacts" subtitle={`${data.contacts.length} contacts`} />
+    <GlassScreen
+      background={colors.sectionBackground}
+      header={<ScreenHeader title="Contacts" subtitle={`${data.contacts.length} contacts`} showBack={false} />}
+    >
       <SectionList
         sections={sections}
         keyExtractor={(c) => c.id}
-        ListHeaderComponent={<SearchInput value={query} onChangeText={setQuery} placeholder="Search contacts" />}
+        contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}
+        ListHeaderComponent={
+          <>
+            <SearchInput value={query} onChangeText={setQuery} placeholder="Search contacts" onGrey />
+            {sections.length > 0 ? <CardRow first>{null}</CardRow> : null}
+          </>
+        }
+        ListFooterComponent={sections.length > 0 ? <CardRow last>{null}</CardRow> : undefined}
         renderSectionHeader={({ section }) => (
-          <Text style={[styles.letter, { color: colors.primary }]}>{section.title}</Text>
+          <CardRow>
+            <Text style={[styles.letter, { color: colors.primary }]}>{section.title}</Text>
+          </CardRow>
         )}
-        renderItem={({ item }) => <ContactListItem contact={item} onPress={() => openContactChat(item.id)} />}
+        renderItem={({ item }) => (
+          <CardRow>
+            <ContactListItem contact={item} onPress={() => openContactChat(item.id)} />
+          </CardRow>
+        )}
         stickySectionHeadersEnabled={false}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={<EmptyState icon="person-outline" title="No contacts found" message="Try a different name." />}
       />
-    </View>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  letter: { fontSize: 15, fontWeight: '500', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 2 },
+  letter: { fontSize: 15, fontWeight: '600', paddingHorizontal: 18, paddingTop: 6, paddingBottom: 2 },
 });

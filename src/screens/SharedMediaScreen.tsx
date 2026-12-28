@@ -2,30 +2,34 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import EmptyState from '../components/EmptyState';
 import MediaGrid from '../components/MediaGrid';
+import { useHeaderSpace } from '../components/Glass';
 import ScreenHeader from '../components/ScreenHeader';
-import TabPager from '../components/TabPager';
+import TabPager, { TAB_CAPSULE_SPACE } from '../components/TabPager';
 import { useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
-import type { ScreenProps } from '../navigation/types';
+import type { ScreenProps, SharedTab } from '../navigation/types';
 import { colorForId } from '../theme/colors';
 import { formatFullDate } from '../utils/format';
 import { measurePressed } from '../utils/measure';
 import { conversationTitle, findConversation } from '../utils/selectors';
 
-type Tab = 'media' | 'files' | 'links';
-const TABS: { key: Tab; label: string }[] = [
+const TABS: { key: SharedTab; label: string }[] = [
   { key: 'media', label: 'Media' },
   { key: 'files', label: 'Files' },
   { key: 'links', label: 'Links' },
 ];
 
 export default function SharedMediaScreen({ navigation, route }: ScreenProps<'SharedMedia'>) {
-  const { conversationId } = route.params;
+  const { conversationId, tab: initialTab } = route.params;
   const { data } = useAppData();
   const { colors } = useAppearance();
+
+  const insets = useSafeAreaInsets();
+  const space = { paddingTop: useHeaderSpace(TAB_CAPSULE_SPACE) + 4, paddingBottom: insets.bottom + 12 };
 
   const conv = findConversation(data, conversationId);
   const title = conv ? conversationTitle(data, conv) : 'Shared Media';
@@ -34,10 +38,11 @@ export default function SharedMediaScreen({ navigation, route }: ScreenProps<'Sh
   const files = useMemo(() => byNewest(data.files.filter((f) => f.conversationId === conversationId)), [data.files, conversationId]);
   const links = useMemo(() => byNewest(data.links.filter((l) => l.conversationId === conversationId)), [data.links, conversationId]);
 
-  const pages: Record<Tab, React.ReactElement> = {
+  const pages: Record<SharedTab, React.ReactElement> = {
     media: (
       <MediaGrid
         items={media}
+        contentStyle={space}
         onSelect={(item, e) =>
           measurePressed(e, (origin) => navigation.navigate('MediaViewer', { conversationId, mediaId: item.id, origin }))
         }
@@ -48,7 +53,7 @@ export default function SharedMediaScreen({ navigation, route }: ScreenProps<'Sh
       <FlatList
         data={files}
         keyExtractor={(f) => f.id}
-        contentContainerStyle={files.length === 0 ? styles.flexGrow : undefined}
+        contentContainerStyle={[space, files.length === 0 ? styles.flexGrow : null]}
         ListEmptyComponent={<EmptyState icon="document-outline" title="No files yet" message="Files shared in this chat will appear here." />}
         renderItem={({ item }) => {
           const ext = item.name.split('.').pop()?.toUpperCase() ?? 'FILE';
@@ -57,7 +62,7 @@ export default function SharedMediaScreen({ navigation, route }: ScreenProps<'Sh
               <View style={[styles.fileIcon, { backgroundColor: colorForId(ext) }]}>
                 <Text style={styles.fileExt}>{ext.slice(0, 4)}</Text>
               </View>
-              <View style={[styles.texts, { borderBottomColor: colors.separator }]}>
+              <View style={styles.texts}>
                 <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>{item.name}</Text>
                 <Text style={[styles.sub, { color: colors.textSecondary }]}>{`${item.sizeLabel} · ${formatFullDate(item.date)}`}</Text>
               </View>
@@ -70,14 +75,14 @@ export default function SharedMediaScreen({ navigation, route }: ScreenProps<'Sh
       <FlatList
         data={links}
         keyExtractor={(l) => l.id}
-        contentContainerStyle={links.length === 0 ? styles.flexGrow : undefined}
+        contentContainerStyle={[space, links.length === 0 ? styles.flexGrow : null]}
         ListEmptyComponent={<EmptyState icon="link-outline" title="No links yet" message="Links shared in this chat will appear here." />}
         renderItem={({ item }) => (
           <View style={styles.row} accessible accessibilityLabel={`${item.title}, ${item.url}`}>
             <View style={[styles.linkIcon, { backgroundColor: colorForId(item.url) }]}>
               <Text style={styles.linkLetter}>{item.title.charAt(0).toUpperCase()}</Text>
             </View>
-            <View style={[styles.texts, { borderBottomColor: colors.separator }]}>
+            <View style={styles.texts}>
               <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
               <Text style={[styles.sub, { color: colors.textSecondary }]} numberOfLines={2}>{item.description}</Text>
               <View style={styles.urlLine}>
@@ -92,29 +97,28 @@ export default function SharedMediaScreen({ navigation, route }: ScreenProps<'Sh
   };
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <TabPager
-        tabs={TABS}
-        renderHeader={(tabBar) => (
-          <ScreenHeader title={title} subtitle="Shared Media">
-            {tabBar}
-          </ScreenHeader>
-        )}
-        renderPage={(tab) => pages[tab]}
-      />
-    </View>
+    <TabPager
+      tabs={TABS}
+      initial={initialTab}
+      fadeHeight={space.paddingTop + 8}
+      renderHeader={(tabBar) => (
+        <ScreenHeader title={title} subtitle="Shared Media">
+          {tabBar}
+        </ScreenHeader>
+      )}
+      renderPage={(tab) => pages[tab]}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   flexGrow: { flexGrow: 1 },
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16 },
-  fileIcon: { width: 48, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  fileIcon: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   fileExt: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
-  linkIcon: { width: 48, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start', marginTop: 12 },
+  linkIcon: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start', marginTop: 12 },
   linkLetter: { color: '#FFFFFF', fontWeight: '700', fontSize: 22 },
-  texts: { flex: 1, marginLeft: 14, paddingVertical: 12, paddingRight: 16, borderBottomWidth: StyleSheet.hairlineWidth },
+  texts: { flex: 1, marginLeft: 14, paddingVertical: 12, paddingRight: 16 },
   name: { fontSize: 16, fontWeight: '500' },
   sub: { fontSize: 14, marginTop: 3 },
   urlLine: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 4 },

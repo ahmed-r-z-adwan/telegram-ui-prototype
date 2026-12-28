@@ -1,11 +1,14 @@
 // Screen 20 — Chat Appearance (theme, accent colour, text size + live preview)
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ChatWallpaper from '../components/ChatWallpaper';
 import DateSeparator from '../components/DateSeparator';
 import MessageBubble from '../components/MessageBubble';
+import { GlassScreen, useHeaderSpace } from '../components/Glass';
 import ScreenHeader from '../components/ScreenHeader';
 import { SettingsSection } from '../components/SettingsRow';
 import { useAppearance } from '../context/AppearanceContext';
@@ -22,6 +25,7 @@ export default function ChatAppearanceScreen(_props: ScreenProps<'ChatAppearance
   const { switchTheme } = useThemeReveal();
   // Fixed once so the preview times do not change on every render.
   const [now] = useState(() => Date.now());
+  const space = { paddingTop: useHeaderSpace(4), paddingBottom: useSafeAreaInsets().bottom + 20 };
 
   const themeCard = (mode: ThemeMode, label: string) => {
     const p = buildPalette(mode, settings.accent);
@@ -36,7 +40,7 @@ export default function ChatAppearanceScreen(_props: ScreenProps<'ChatAppearance
       >
         <View style={[styles.themeCard, { backgroundColor: mode === 'dark' ? '#1D2733' : '#B0CEA0', borderColor: active ? colors.primary : colors.separator }]}>
           <View style={[styles.miniBubble, { backgroundColor: p.inBubble, alignSelf: 'flex-start' }]} />
-          <View style={[styles.miniBubble, { backgroundColor: p.outBubble, alignSelf: 'flex-end' }]} />
+          <LinearGradient colors={p.outGradient ?? [p.outBubble, p.outBubble]} style={[styles.miniBubble, styles.miniOut]} />
         </View>
         <View style={styles.themeLabelRow}>
           <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={18} color={active ? colors.primary : colors.textSecondary} />
@@ -47,9 +51,8 @@ export default function ChatAppearanceScreen(_props: ScreenProps<'ChatAppearance
   };
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.sectionBackground }]}>
-      <ScreenHeader title="Chat Appearance" />
-      <ScrollView contentContainerStyle={styles.content}>
+    <GlassScreen background={colors.sectionBackground} header={<ScreenHeader title="Chat Appearance" />}>
+      <ScrollView contentContainerStyle={space} showsVerticalScrollIndicator={false}>
         {/* Live preview built from the same MessageBubble used in chats */}
         <View style={styles.preview} accessibilityLabel="Conversation preview">
           <ChatWallpaper>
@@ -89,7 +92,7 @@ export default function ChatAppearanceScreen(_props: ScreenProps<'ChatAppearance
                     <View
                       style={[
                         active ? styles.knob : styles.dot,
-                        { backgroundColor: passed ? colors.primary : colors.badgeMuted },
+                        { backgroundColor: passed ? colors.button : colors.badgeMuted },
                       ]}
                     />
                   </Pressable>
@@ -121,9 +124,10 @@ export default function ChatAppearanceScreen(_props: ScreenProps<'ChatAppearance
                   accessibilityState={{ checked: active }}
                   accessibilityLabel={`${a.label} accent`}
                 >
-                  <View style={[styles.accentFill, { backgroundColor: a.primary }]}>
+                  {/* Accents with gradient bubbles show that gradient. */}
+                  <LinearGradient colors={(colors.mode === 'dark' ? a.gradientDark : a.gradientLight) ?? [a.primary, a.primary]} style={styles.accentFill}>
                     {active ? <Ionicons name="checkmark" size={20} color="#FFFFFF" /> : null}
-                  </View>
+                  </LinearGradient>
                 </Pressable>
               );
             })}
@@ -133,14 +137,12 @@ export default function ChatAppearanceScreen(_props: ScreenProps<'ChatAppearance
           Changes apply immediately to the preview and to every chat, and are saved on this device.
         </Text>
       </ScrollView>
-    </View>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  content: { paddingBottom: 32 },
-  preview: { minHeight: 280, marginBottom: 10, overflow: 'hidden' },
+  preview: { minHeight: 268, marginHorizontal: 12, marginBottom: 14, borderRadius: 18, overflow: 'hidden' },
   previewInner: { flex: 1, justifyContent: 'flex-end', paddingBottom: 10 },
   sizeRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10 },
   smallA: { fontSize: 13, width: 18 },
@@ -153,8 +155,9 @@ const styles = StyleSheet.create({
   sizeValue: { textAlign: 'center', fontSize: 14, paddingBottom: 8 },
   themeRow: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 10, gap: 16 },
   themeCardWrap: { alignItems: 'center' },
-  themeCard: { width: 104, height: 76, borderRadius: 10, borderWidth: 2, padding: 10, justifyContent: 'space-around' },
+  themeCard: { width: 104, height: 76, borderRadius: 16, borderWidth: 2, padding: 10, justifyContent: 'space-around' },
   miniBubble: { width: 56, height: 14, borderRadius: 7 },
+  miniOut: { alignSelf: 'flex-end' },
   themeLabelRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 },
   themeLabel: { fontSize: 15 },
   accentRow: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 14, paddingVertical: 10, gap: 10 },

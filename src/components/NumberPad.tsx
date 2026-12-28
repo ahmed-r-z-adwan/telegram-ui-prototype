@@ -72,7 +72,7 @@ export default function NumberPad({ onDigit, onBackspace }: Props) {
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 10, gap: 6 },
   row: { flexDirection: 'row', gap: 6 },
-  key: { flex: 1, height: 48, borderRadius: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  key: { flex: 1, height: 48, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   empty: { flex: 1 },
   digit: { fontSize: 24, width: 24 },
   letters: { fontSize: 13, width: 40 },

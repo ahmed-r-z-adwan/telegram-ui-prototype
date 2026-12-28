@@ -3,9 +3,12 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import CardRow from '../components/CardRow';
 import ContactListItem from '../components/ContactListItem';
 import FloatingActionButton from '../components/FloatingActionButton';
+import { GlassScreen, useHeaderSpace } from '../components/Glass';
 import ScreenHeader from '../components/ScreenHeader';
+import { SettingsSection } from '../components/SettingsRow';
 import { makeId, timestamp, useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
 import type { Contact } from '../models/types';
@@ -20,6 +23,7 @@ export default function GroupDetailsScreen({ navigation, route }: ScreenProps<'G
   const { colors } = useAppearance();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const top = useHeaderSpace(4);
 
   const members = memberIds.map((id) => findContact(data, id)).filter((c): c is Contact => !!c);
 
@@ -30,52 +34,62 @@ export default function GroupDetailsScreen({ navigation, route }: ScreenProps<'G
     const id = makeId('g');
     dispatch({ type: 'CREATE_GROUP', id, title: name, memberIds, date: timestamp() });
     // Chat List underneath, new group on top (Back returns to the list).
-    navigation.reset({ index: 1, routes: [{ name: 'ChatList' }, { name: 'GroupChat', params: { conversationId: id } }] });
+    navigation.reset({ index: 1, routes: [{ name: 'Main' }, { name: 'GroupChat', params: { conversationId: id } }] });
   };
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <ScreenHeader title="New Group" />
-      <View style={styles.top}>
-        <View style={[styles.photo, { backgroundColor: colors.primary }]} accessibilityLabel="Group photo placeholder">
-          <Ionicons name="camera" size={28} color="#FFFFFF" />
-        </View>
-        <View style={styles.flex}>
-          <TextInput
-            value={name}
-            onChangeText={(t) => {
-              setName(t);
-              setError(null);
-            }}
-            placeholder="Enter group name"
-            placeholderTextColor={colors.textSecondary}
-            maxLength={MAX_TITLE_LENGTH}
-            autoFocus
-            style={[styles.input, { color: colors.text, borderBottomColor: error ? colors.danger : colors.primary }]}
-            accessibilityLabel="Group name"
-            onSubmitEditing={create}
-          />
-          {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-        </View>
-      </View>
-      <Text style={[styles.section, { color: colors.primary }]}>{plural(members.length, 'member', 'members')}</Text>
+    <GlassScreen
+      background={colors.sectionBackground}
+      header={<ScreenHeader title="New Group" />}
+      overlay={<FloatingActionButton icon="checkmark" label="Create group" onPress={create} />}
+    >
       <FlatList
         data={members}
         keyExtractor={(c) => c.id}
-        renderItem={({ item }) => <ContactListItem contact={item} />}
-        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingTop: top, paddingBottom: 96 }}
+        ListHeaderComponent={
+          <>
+            <SettingsSection>
+              <View style={styles.top}>
+                <View style={[styles.photo, { backgroundColor: colors.button }]} accessibilityLabel="Group photo placeholder">
+                  <Ionicons name="camera" size={26} color="#FFFFFF" />
+                </View>
+                <TextInput
+                  value={name}
+                  onChangeText={(t) => {
+                    setName(t);
+                    setError(null);
+                  }}
+                  placeholder="Enter group name"
+                  placeholderTextColor={colors.textSecondary}
+                  cursorColor={colors.primary}
+                  maxLength={MAX_TITLE_LENGTH}
+                  autoFocus
+                  style={[styles.input, { color: colors.text }]}
+                  accessibilityLabel="Group name"
+                  onSubmitEditing={create}
+                />
+              </View>
+            </SettingsSection>
+            {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+            <Text style={[styles.section, { color: colors.textSecondary }]}>{plural(members.length, 'member', 'members')}</Text>
+          </>
+        }
+        renderItem={({ item, index }) => (
+          <CardRow first={index === 0} last={index === members.length - 1}>
+            <ContactListItem contact={item} />
+          </CardRow>
+        )}
       />
-      <FloatingActionButton icon="checkmark" label="Create group" onPress={create} />
-    </View>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', padding: 20 },
-  photo: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginRight: 18 },
-  input: { fontSize: 18, borderBottomWidth: 2, paddingVertical: 8 },
-  error: { fontSize: 13, marginTop: 6 },
-  section: { fontSize: 15, fontWeight: '500', paddingHorizontal: 20, paddingVertical: 8 },
-  list: { paddingBottom: 96 },
+  top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
+  photo: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
+  input: { flex: 1, fontSize: 18, paddingVertical: 10 },
+  error: { fontSize: 14, marginHorizontal: 30, marginTop: -6, marginBottom: 10 },
+  section: { fontSize: 14, paddingHorizontal: 30, paddingBottom: 8 },
 });

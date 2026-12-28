@@ -1,18 +1,23 @@
 /**
- * Profile layout shared by Contact Profile, Group Information, Channel
- * Information and Settings, as in Telegram for Android:
- *   - scrolling folds the big header into a normal app bar;
- *   - tapping the avatar opens it as a full-width photo.
+ * Profile layout of Telegram 13, shared by Contact Profile, Group and Channel
+ * Information, Settings and My Profile:
+ *   - centred photo, name and status above a row of round-cornered buttons;
+ *   - scrolling pulls the photo into the camera hole and docks the name in
+ *     the floating app bar;
+ *   - tapping the photo opens it across the full width.
  *
  * Everything moves with transforms that are driven by two numbers: `fold`
- * (0 = open, 1 = app bar) and `photo` (0 = round avatar, 1 = full width).
+ * (0 = open, 1 = docked) and `photo` (0 = round avatar, 1 = full width).
  */
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
+  interpolateColor,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useDerivedValue,
@@ -20,40 +25,62 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useAppearance } from '../context/AppearanceContext';
 import { hapticTick } from '../utils/haptics';
 import Avatar from './Avatar';
+import { GlassScreen } from './Glass';
 import Icon, { IconName } from './Icon';
+import type { PopupItem } from './PopupMenu';
+import ScalePressable from './ScalePressable';
+import ScreenHeader from './ScreenHeader';
+
+export interface ProfileAction {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+}
 
 interface Props {
   id: string;
   name: string;
   status: string;
   image?: string;
-  /** Floating round action on the header edge (e.g. "Send Message"). */
-  fab?: { icon: IconName; label: string; onPress: () => void };
+  /** Buttons under the name, e.g. Message, Mute, Leave. */
+  actions?: ProfileAction[];
+  menu?: PopupItem[];
+  /** Main tabs have no back arrow. */
+  showBack?: boolean;
+  /** Space at the end of the page, e.g. for the floating tab bar. */
+  bottomSpace?: number;
   children: React.ReactNode;
 }
 
-const BAR = 56;
-const EXTRA = 92; // height that disappears while folding
-const AVATAR = 64;
-const AVATAR_SMALL = 40;
+const AVATAR = 96;
+// Distances from the status bar, measured on Telegram 13.4.6.
+const AVATAR_TOP = 34;
+const NAME_TOP = 142;
+const STATUS_TOP = 172;
+const CONTENT_TOP = 208;
+// Where name and status rest once they are docked in the app bar.
+const NAME_DOCKED = 5;
+const STATUS_DOCKED = 29;
+const FOLD = NAME_TOP - NAME_DOCKED;
 
-export default function ProfileHeader({ id, name, status, image, fab, children }: Props) {
-  const navigation = useNavigation();
+export default function ProfileHeader({ id, name, status, image, actions = [], menu, showBack = true, bottomSpace, children }: Props) {
   const insets = useSafeAreaInsets();
   const { width, height } = useSafeAreaFrame();
   const { colors } = useAppearance();
+  const focused = useIsFocused();
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [textWidths, setTextWidths] = useState({ name: 0, status: 0 });
 
-  const openHeight = insets.top + BAR + EXTRA;
+  const top = insets.top;
   const photoHeight = Math.min(width, 480);
   const scrollY = useSharedValue(0);
   const photo = useSharedValue(0);
-  const fold = useDerivedValue(() => interpolate(scrollY.get(), [0, EXTRA], [0, 1], 'clamp') * (1 - photo.get()));
+  const fold = useDerivedValue(() => interpolate(scrollY.get(), [0, FOLD], [0, 1], 'clamp') * (1 - photo.get()));
 
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.set(e.contentOffset.y);
@@ -62,7 +89,7 @@ export default function ProfileHeader({ id, name, status, image, fab, children }
   const togglePhoto = (open: boolean) => {
     hapticTick();
     setPhotoOpen(open);
-    photo.set(withTiming(open ? 1 : 0, { duration: 280, easing: Easing.out(Easing.cubic) }));
+    photo.set(withTiming(open ? 1 : 0, { duration: 300, easing: Easing.out(Easing.cubic) }));
   };
 
   // Back first closes the photo, then leaves the screen.
@@ -76,134 +103,150 @@ export default function ProfileHeader({ id, name, status, image, fab, children }
     return () => sub.remove();
   }, [photoOpen, photo]);
 
-  /** Bottom edge of the header for the current state. */
-  const edge = useDerivedValue(
-    () => openHeight - fold.get() * EXTRA + photo.get() * (photoHeight - openHeight),
-  );
-
-  const background = useAnimatedStyle(() => ({ transform: [{ translateY: edge.get() - photoHeight }] }));
-
-  const avatarTop = insets.top + BAR + 4;
   const avatarStyle = useAnimatedStyle(() => {
     const f = fold.get();
     const p = photo.get();
-    const x = (20 + f * 36) * (1 - p);
-    const y = (avatarTop + f * (insets.top + 8 - avatarTop)) * (1 - p);
-    const size = (AVATAR + f * (AVATAR_SMALL - AVATAR)) * (1 - p) + width * p;
+    const size = AVATAR * (1 - f * 0.84) * (1 - p) + width * p;
+    // The centre travels to the middle of the status bar, where the camera is.
+    const centre = interpolate(f, [0, 1], [top + AVATAR_TOP + AVATAR / 2, top / 2]);
     return {
+      opacity: interpolate(f, [0.86, 0.98], [1, 0], 'clamp'),
       borderRadius: (width / 2) * (1 - p),
-      transform: [{ translateX: x }, { translateY: y }, { scale: size / width }],
+      transform: [{ translateX: ((width - size) / 2) * (1 - p) }, { translateY: (centre - size / 2) * (1 - p) }, { scale: size / width }],
     };
   });
-  const shadeStyle = useAnimatedStyle(() => ({ opacity: photo.get() }));
+  // Turns black on its way, so it seems to melt into the camera hole.
+  const melt = useAnimatedStyle(() => ({ opacity: interpolate(fold.get(), [0.45, 0.85], [0, 1], 'clamp') }));
+  const shade = useAnimatedStyle(() => ({ opacity: photo.get() }));
 
-  const textStyle = useAnimatedStyle(() => {
-    const f = fold.get();
+  const { headerText, headerSubtext } = colors;
+  const nameStyle = useAnimatedStyle(() => {
     const p = photo.get();
-    const x = (102 + f * 6) * (1 - p) + 20 * p;
-    const y = (avatarTop + 8 + f * (insets.top + 7 - avatarTop - 8)) * (1 - p) + (photoHeight - 66) * p;
-    return { transform: [{ translateX: x }, { translateY: y }, { scale: 1 - f * 0.1 + p * 0.1 }] };
+    const y = Math.max(NAME_TOP - scrollY.get() * (1 - p), NAME_DOCKED) + top;
+    return {
+      transform: [
+        { translateX: (20 - (width - textWidths.name) / 2) * p },
+        { translateY: y * (1 - p) + (photoHeight - 68) * p },
+        { scale: 1 - fold.get() * 0.16 },
+      ],
+    };
   });
-  const fabStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: edge.get() - 28 }, { scale: 1 - fold.get() }],
-    opacity: fold.get() > 0.95 ? 0 : 1,
-  }));
+  const statusStyle = useAnimatedStyle(() => {
+    const p = photo.get();
+    const y = interpolate(scrollY.get() * (1 - p), [0, FOLD], [STATUS_TOP, STATUS_DOCKED], 'clamp') + top;
+    return {
+      transform: [
+        { translateX: (20 - (width - textWidths.status) / 2) * p },
+        { translateY: y * (1 - p) + (photoHeight - 36) * p },
+        { scale: 1 - fold.get() * 0.06 },
+      ],
+    };
+  });
+  const nameColor = useAnimatedStyle(() => ({ color: interpolateColor(photo.get(), [0, 1], [headerText, '#FFFFFF']) }));
+  const statusColor = useAnimatedStyle(() => ({ color: interpolateColor(photo.get(), [0, 1], [headerSubtext, '#E6E6E6']) }));
   // The rows move down while the photo is open.
-  const contentStyle = useAnimatedStyle(() => ({ transform: [{ translateY: photo.get() * (photoHeight - openHeight) }] }));
+  const contentStyle = useAnimatedStyle(() => ({ transform: [{ translateY: photo.get() * (photoHeight + 14 - top - CONTENT_TOP) }] }));
+
+  const hero = (
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Animated.View style={[styles.avatar, { width, height: photoHeight }, avatarStyle]}>
+        <Pressable
+          onPress={() => togglePhoto(!photoOpen)}
+          accessibilityRole="imagebutton"
+          accessibilityLabel={photoOpen ? 'Close photo' : `Open photo of ${name}`}
+        >
+          <Avatar image={image} id={id} name={name} size={width} square />
+          <Animated.View style={[StyleSheet.absoluteFill, shade]} pointerEvents="none">
+            <LinearGradient
+              colors={['rgba(0,0,0,0.4)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.6)']}
+              locations={[0, 0.25, 0.62, 1]}
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
+          <Animated.View style={[StyleSheet.absoluteFill, styles.black, melt]} pointerEvents="none" />
+        </Pressable>
+      </Animated.View>
+
+      <Animated.View style={[styles.line, nameStyle]} pointerEvents="none">
+        <Animated.Text
+          style={[styles.name, { maxWidth: width - 132 }, nameColor]}
+          numberOfLines={1}
+          accessibilityRole="header"
+          onLayout={(e) => {
+            const w = e.nativeEvent.layout.width;
+            setTextWidths((all) => ({ ...all, name: w }));
+          }}
+        >
+          {name}
+        </Animated.Text>
+      </Animated.View>
+      <Animated.View style={[styles.line, statusStyle]} pointerEvents="none">
+        <Animated.Text
+          style={[styles.status, { maxWidth: width - 60 }, statusColor]}
+          numberOfLines={1}
+          onLayout={(e) => {
+            const w = e.nativeEvent.layout.width;
+            setTextWidths((all) => ({ ...all, status: w }));
+          }}
+        >
+          {status}
+        </Animated.Text>
+      </Animated.View>
+    </View>
+  );
 
   return (
-    <View style={styles.fill}>
+    <GlassScreen
+      background={colors.sectionBackground}
+      overlay={hero}
+      header={
+        <ScreenHeader
+          title={name}
+          center={<View pointerEvents="none" />}
+          showBack={showBack}
+          leftAction={photoOpen ? { icon: 'arrow-back', label: 'Close photo', onPress: () => togglePhoto(false) } : undefined}
+          menu={menu}
+        />
+      }
+    >
+      {focused && photoOpen ? <StatusBar style="light" /> : null}
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
         scrollEnabled={!photoOpen}
-        // Even a short page can scroll far enough to fold the header.
-        contentContainerStyle={{ paddingTop: openHeight, paddingBottom: 32 + insets.bottom, minHeight: height + EXTRA }}
-        snapToOffsets={[0, EXTRA]}
+        // Even a short page can scroll far enough to dock the name.
+        contentContainerStyle={{ paddingTop: top + CONTENT_TOP, paddingBottom: bottomSpace ?? 28 + insets.bottom, minHeight: height + FOLD }}
+        snapToOffsets={[0, FOLD]}
         snapToEnd={false}
+        showsVerticalScrollIndicator={false}
       >
-        <Animated.View style={[styles.content, contentStyle]}>{children}</Animated.View>
+        <Animated.View style={contentStyle}>
+          {actions.length > 0 ? (
+            <View style={styles.actions}>
+              {actions.map((a) => (
+                <ScalePressable key={a.label} onPress={a.onPress} depth={0.05} style={[styles.action, { backgroundColor: colors.background }]} accessibilityLabel={a.label}>
+                  <Icon name={a.icon} size={23} color={a.danger ? colors.danger : colors.mode === 'dark' ? '#FFFFFF' : colors.primary} />
+                  <Text style={[styles.actionLabel, { color: a.danger ? colors.danger : colors.text }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                    {a.label}
+                  </Text>
+                </ScalePressable>
+              ))}
+            </View>
+          ) : null}
+          {children}
+        </Animated.View>
       </Animated.ScrollView>
-
-      <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-        <Animated.View style={[styles.background, { height: photoHeight, backgroundColor: colors.profileHeader }, background]} />
-
-        <Animated.View style={[styles.avatar, { width, height: photoHeight }, avatarStyle]}>
-          <Pressable
-            onPress={() => togglePhoto(!photoOpen)}
-            accessibilityRole="imagebutton"
-            accessibilityLabel={photoOpen ? 'Close photo' : `Open photo of ${name}`}
-          >
-            <Avatar image={image} id={id} name={name} size={width} square />
-            <Animated.View style={[StyleSheet.absoluteFill, shadeStyle]} pointerEvents="none">
-              <Svg width={width} height={photoHeight}>
-                <Defs>
-                  <LinearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor="#000" stopOpacity="0.35" />
-                    <Stop offset="0.25" stopColor="#000" stopOpacity="0" />
-                    <Stop offset="0.65" stopColor="#000" stopOpacity="0" />
-                    <Stop offset="1" stopColor="#000" stopOpacity="0.55" />
-                  </LinearGradient>
-                </Defs>
-                <Rect width={width} height={photoHeight} fill="url(#shade)" />
-              </Svg>
-            </Animated.View>
-          </Pressable>
-        </Animated.View>
-
-        <Animated.View style={[styles.texts, { width: width - 130 }, textStyle]} pointerEvents="none">
-          <Animated.Text style={[styles.name, { color: colors.headerText }]} numberOfLines={1} accessibilityRole="header">
-            {name}
-          </Animated.Text>
-          <Animated.Text style={[styles.status, { color: colors.headerSubtext }]} numberOfLines={1}>
-            {status}
-          </Animated.Text>
-        </Animated.View>
-
-        <Pressable
-          onPress={() => (photoOpen ? togglePhoto(false) : navigation.canGoBack() && navigation.goBack())}
-          style={[styles.back, { top: insets.top + 4 }]}
-          android_ripple={{ color: 'rgba(255,255,255,0.2)', borderless: true }}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          hitSlop={8}
-        >
-          <Icon name="arrow-back" size={24} color={colors.headerText} />
-        </Pressable>
-
-        {fab ? (
-          <Animated.View style={[styles.fabPlace, fabStyle]}>
-            <Pressable
-              onPress={fab.onPress}
-              style={[styles.fab, { backgroundColor: colors.mode === 'dark' ? colors.primary : '#FFFFFF' }]}
-              accessibilityRole="button"
-              accessibilityLabel={fab.label}
-            >
-              <Icon name={fab.icon} size={24} color={colors.mode === 'dark' ? '#FFFFFF' : colors.primary} />
-            </Pressable>
-          </Animated.View>
-        ) : null}
-      </View>
-    </View>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, overflow: 'hidden' },
-  content: { paddingTop: 10 },
-  background: { position: 'absolute', top: 0, left: 0, right: 0, boxShadow: '0px 1px 3px rgba(0,0,0,0.2)' },
   avatar: { position: 'absolute', left: 0, top: 0, overflow: 'hidden', transformOrigin: 'top left' },
-  texts: { position: 'absolute', left: 0, top: 0, transformOrigin: 'top left' },
-  name: { fontSize: 20, fontWeight: '500' },
-  status: { fontSize: 14, marginTop: 3 },
-  back: { position: 'absolute', left: 4, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  fabPlace: { position: 'absolute', right: 18, top: 0 },
-  fab: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0px 2px 5px rgba(0,0,0,0.28)',
-  },
+  black: { backgroundColor: '#000000' },
+  line: { position: 'absolute', left: 0, right: 0, top: 0, alignItems: 'center' },
+  name: { fontSize: 22, lineHeight: 28, fontWeight: '600' },
+  status: { fontSize: 14.5, lineHeight: 20 },
+  actions: { flexDirection: 'row', gap: 8, marginHorizontal: 12, marginBottom: 16 },
+  action: { flex: 1, height: 58, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  actionLabel: { fontSize: 12, fontWeight: '500', marginTop: 3 },
 });

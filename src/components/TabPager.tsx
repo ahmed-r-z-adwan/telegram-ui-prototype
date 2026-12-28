@@ -1,6 +1,7 @@
 /**
- * Tabs in the app bar with swipeable pages below, as in Telegram's chat
- * folders and shared media. The underline follows the finger.
+ * A glass capsule of tabs above swipeable pages, as in Telegram's chat folders
+ * and shared media. The pill behind the open tab follows the finger. The pages
+ * fill the whole screen and scroll underneath the floating header.
  */
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -14,6 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useAppearance } from '../context/AppearanceContext';
+import { Glass, GlassScreen } from './Glass';
 
 export interface TabItem<K extends string> {
   key: K;
@@ -30,15 +32,25 @@ interface Props<K extends string> {
   onChange?: (key: K) => void;
   /** Swiping between pages is switched off, e.g. while selecting chats. */
   locked?: boolean;
+  /** Tab that is open at the start. */
+  initial?: K;
+  /** Floating parts above the pages, e.g. the compose button. */
+  overlay?: React.ReactNode;
+  fadeHeight?: number;
 }
 
-export default function TabPager<K extends string>({ tabs, renderHeader, renderPage, onChange, locked }: Props<K>) {
+/** Height of the capsule plus the air below it. */
+export const TAB_CAPSULE_SPACE = 46;
+const MARGIN = 12;
+const INNER = 3;
+
+export default function TabPager<K extends string>({ tabs, renderHeader, renderPage, onChange, locked, initial, overlay, fadeHeight }: Props<K>) {
   const { colors } = useAppearance();
   const { width } = useWindowDimensions();
   const pagerRef = useRef<Animated.ScrollView>(null);
-  const scrollX = useSharedValue(0);
-  const [index, setIndex] = useState(0);
-  const [labelWidths, setLabelWidths] = useState<number[]>(() => tabs.map(() => 40));
+  const [first] = useState(() => Math.max(0, tabs.findIndex((t) => t.key === initial)));
+  const scrollX = useSharedValue(first * width);
+  const [index, setIndex] = useState(first);
 
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollX.set(e.contentOffset.x);
@@ -50,52 +62,42 @@ export default function TabPager<K extends string>({ tabs, renderHeader, renderP
     onChange?.(tabs[next].key);
   };
 
-  const tabWidth = width / tabs.length;
-  const pages = tabs.map((_, i) => i * width);
-  const underline = useAnimatedStyle(() => {
-    const x = interpolate(scrollX.get(), pages, pages.map((_, i) => i * tabWidth + (tabWidth - labelWidths[i]) / 2), 'clamp');
-    return { width: interpolate(scrollX.get(), pages, labelWidths, 'clamp'), transform: [{ translateX: x }] };
-  });
+  const tabWidth = (width - MARGIN * 2 - INNER * 2) / tabs.length;
+  const pill = useAnimatedStyle(() => ({
+    transform: [{ translateX: interpolate(scrollX.get(), [0, width * (tabs.length - 1)], [0, tabWidth * (tabs.length - 1)], 'clamp') }],
+  }));
 
   const tabBar = (
-    <View style={styles.bar} accessibilityRole="tablist">
-      {tabs.map((tab, i) => (
-        <Pressable
-          key={tab.key}
-          onPress={() => {
-            select(i);
-            pagerRef.current?.scrollTo({ x: i * width, animated: true });
-          }}
-          disabled={locked}
-          android_ripple={{ color: 'rgba(255,255,255,0.16)' }}
-          style={styles.tab}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: i === index }}
-          accessibilityLabel={tab.badge ? `${tab.label}, ${tab.badge} unread` : tab.label}
-        >
-          <View
-            style={styles.labelRow}
-            onLayout={(e) => {
-              const w = Math.round(e.nativeEvent.layout.width);
-              setLabelWidths((all) => (all[i] === w ? all : all.map((old, j) => (j === i ? w : old))));
+    <View accessibilityRole="tablist">
+      <Glass radius={19} style={styles.bar}>
+        <Animated.View style={[styles.pill, { width: tabWidth, backgroundColor: colors.tabPill }, pill]} pointerEvents="none" />
+        {tabs.map((tab, i) => (
+          <Pressable
+            key={tab.key}
+            onPress={() => {
+              select(i);
+              pagerRef.current?.scrollTo({ x: i * width, animated: true });
             }}
+            disabled={locked}
+            style={styles.tab}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: i === index }}
+            accessibilityLabel={tab.badge ? `${tab.label}, ${tab.badge} unread` : tab.label}
           >
-            <TabLabel label={tab.label} page={i * width} width={width} scrollX={scrollX} active={colors.headerText} inactive={colors.headerSubtext} />
+            <TabLabel label={tab.label} page={i * width} width={width} scrollX={scrollX} active={colors.tabSelected} inactive={colors.textSecondary} />
             {tab.badge ? (
-              <View style={[styles.badge, { backgroundColor: i === index ? colors.headerText : colors.headerSubtext }]}>
-                <Text style={[styles.badgeText, { color: colors.header }]} maxFontSizeMultiplier={1}>{tab.badge}</Text>
+              <View style={[styles.badge, { backgroundColor: i === index ? colors.button : colors.badgeMuted }]}>
+                <Text style={styles.badgeText} maxFontSizeMultiplier={1}>{tab.badge}</Text>
               </View>
             ) : null}
-          </View>
-        </Pressable>
-      ))}
-      <Animated.View style={[styles.underline, { backgroundColor: colors.headerText }, underline]} pointerEvents="none" />
+          </Pressable>
+        ))}
+      </Glass>
     </View>
   );
 
   return (
-    <>
-      {renderHeader(tabBar)}
+    <GlassScreen background={colors.background} header={renderHeader(tabBar)} overlay={overlay} fadeHeight={fadeHeight}>
       <Animated.ScrollView
         ref={pagerRef}
         horizontal
@@ -103,6 +105,7 @@ export default function TabPager<K extends string>({ tabs, renderHeader, renderP
         scrollEnabled={!locked}
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        contentOffset={{ x: first * width, y: 0 }}
         onScroll={onScroll}
         scrollEventThrottle={16}
         onMomentumScrollEnd={(e) => select(Math.round(e.nativeEvent.contentOffset.x / width))}
@@ -114,7 +117,7 @@ export default function TabPager<K extends string>({ tabs, renderHeader, renderP
           </View>
         ))}
       </Animated.ScrollView>
-    </>
+    </GlassScreen>
   );
 }
 
@@ -140,12 +143,11 @@ function TabLabel({ label, page, width, scrollX, active, inactive }: LabelProps)
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', height: 46 },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  labelRow: { flexDirection: 'row', alignItems: 'center' },
-  label: { fontSize: 15, fontWeight: '500' },
+  bar: { flexDirection: 'row', height: 38, marginHorizontal: MARGIN, padding: INNER },
+  pill: { position: 'absolute', left: INNER, top: INNER, bottom: INNER, borderRadius: 16 },
+  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 14.5, fontWeight: '600' },
   badge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', marginLeft: 5 },
-  badgeText: { fontSize: 12, fontWeight: '500', lineHeight: 15 },
-  underline: { position: 'absolute', left: 0, bottom: 0, height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  badgeText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '600', lineHeight: 14 },
   pager: { flex: 1 },
 });

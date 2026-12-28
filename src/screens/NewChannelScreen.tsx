@@ -5,7 +5,9 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import PrimaryButton from '../components/PrimaryButton';
+import { GlassScreen, useHeaderSpace } from '../components/Glass';
 import ScreenHeader from '../components/ScreenHeader';
+import { SettingsSection } from '../components/SettingsRow';
 import { makeId, timestamp, useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
 import type { ScreenProps } from '../navigation/types';
@@ -15,6 +17,7 @@ export default function NewChannelScreen({ navigation }: ScreenProps<'NewChannel
   const { dispatch } = useAppData();
   const { colors } = useAppearance();
   const insets = useSafeAreaInsets();
+  const headerSpace = useHeaderSpace(4);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -32,19 +35,26 @@ export default function NewChannelScreen({ navigation }: ScreenProps<'NewChannel
       username: slugify(title),
       date: timestamp(),
     });
-    navigation.reset({ index: 1, routes: [{ name: 'ChatList' }, { name: 'ChannelFeed', params: { conversationId: id } }] });
+    navigation.reset({ index: 1, routes: [{ name: 'Main' }, { name: 'ChannelFeed', params: { conversationId: id } }] });
   };
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <ScreenHeader title="New Channel" />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.top}>
-            <View style={[styles.photo, { backgroundColor: colors.primary }]} accessibilityLabel="Channel photo placeholder">
-              <Ionicons name="camera" size={28} color="#FFFFFF" />
-            </View>
-            <View style={styles.flex}>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <GlassScreen
+        background={colors.sectionBackground}
+        header={<ScreenHeader title="New Channel" />}
+        overlay={
+          <View style={[styles.footer, { paddingBottom: insets.bottom + 14 }]}>
+            <PrimaryButton title="Create Channel" onPress={create} />
+          </View>
+        }
+      >
+        <ScrollView contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: insets.bottom + 90 }} keyboardShouldPersistTaps="handled">
+          <SettingsSection>
+            <View style={styles.top}>
+              <View style={[styles.photo, { backgroundColor: colors.button }]} accessibilityLabel="Channel photo placeholder">
+                <Ionicons name="camera" size={26} color="#FFFFFF" />
+              </View>
               <TextInput
                 value={title}
                 onChangeText={(t) => {
@@ -53,44 +63,42 @@ export default function NewChannelScreen({ navigation }: ScreenProps<'NewChannel
                 }}
                 placeholder="Channel name"
                 placeholderTextColor={colors.textSecondary}
+                cursorColor={colors.primary}
                 maxLength={MAX_TITLE_LENGTH}
                 autoFocus
-                style={[styles.input, { color: colors.text, borderBottomColor: error ? colors.danger : colors.primary }]}
+                style={[styles.input, { color: colors.text }]}
                 accessibilityLabel="Channel name"
               />
-              {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
             </View>
-          </View>
-          <TextInput
-            value={description}
-            onChangeText={setDescription}
-            placeholder="Description (optional)"
-            placeholderTextColor={colors.textSecondary}
-            multiline
-            maxLength={255}
-            style={[styles.input, styles.description, { color: colors.text, borderBottomColor: colors.separator }]}
-            accessibilityLabel="Channel description"
-          />
-          <Text style={[styles.help, { color: colors.textSecondary }]}>
-            You can provide an optional description for your channel.
-          </Text>
+          </SettingsSection>
+          {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+          <SettingsSection>
+            <TextInput
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Description (optional)"
+              placeholderTextColor={colors.textSecondary}
+              cursorColor={colors.primary}
+              multiline
+              maxLength={255}
+              style={[styles.description, { color: colors.text }]}
+              accessibilityLabel="Channel description"
+            />
+          </SettingsSection>
+          <Text style={[styles.help, { color: colors.textSecondary }]}>You can provide an optional description for your channel.</Text>
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-          <PrimaryButton title="Create Channel" onPress={create} />
-        </View>
-      </KeyboardAvoidingView>
-    </View>
+      </GlassScreen>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 20 },
-  top: { flexDirection: 'row', alignItems: 'center' },
-  photo: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginRight: 18 },
-  input: { fontSize: 18, borderBottomWidth: 2, paddingVertical: 8 },
-  description: { marginTop: 24, fontSize: 16, maxHeight: 120 },
-  error: { fontSize: 13, marginTop: 6 },
-  help: { fontSize: 14, marginTop: 10, lineHeight: 20 },
-  footer: { paddingHorizontal: 20, paddingTop: 8 },
+  top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
+  photo: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
+  input: { flex: 1, fontSize: 18, paddingVertical: 10 },
+  description: { fontSize: 16, minHeight: 48, maxHeight: 130, paddingHorizontal: 18, paddingVertical: 12 },
+  error: { fontSize: 14, marginHorizontal: 30, marginTop: -6, marginBottom: 10 },
+  help: { fontSize: 14, marginHorizontal: 30, marginTop: -4, lineHeight: 20 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16 },
 });

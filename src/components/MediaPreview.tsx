@@ -1,33 +1,58 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
-import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useAppData } from '../context/AppDataContext';
+import { useAppearance } from '../context/AppearanceContext';
 import { getImage } from '../data/images';
 import type { ID } from '../models/types';
-import type { RootStackParamList } from '../navigation/types';
+import type { RootStackParamList, SharedTab } from '../navigation/types';
 import { measurePressed } from '../utils/measure';
-import { SettingsSection } from './SettingsRow';
 
 const COLUMNS = 3;
 const GAP = 2;
 const MAX = 9;
 
-/** Newest shared photos at the end of a profile, as Telegram shows them. */
+/**
+ * End of a profile: a capsule with the kinds of shared content and the newest
+ * photos. "Media" is already open here; the others open Shared Media.
+ */
 export default function MediaPreview({ conversationId }: { conversationId: ID }) {
   const { data } = useAppData();
+  const { colors } = useAppearance();
   const { width } = useWindowDimensions();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const photos = data.media
     .filter((m) => m.conversationId === conversationId)
     .sort((a, b) => b.date - a.date)
     .slice(0, MAX);
-  if (photos.length === 0) return null;
+  const files = data.files.filter((f) => f.conversationId === conversationId).length;
+  const links = data.links.filter((l) => l.conversationId === conversationId).length;
+  if (photos.length + files + links === 0) return null;
+
+  const tabs: { key: SharedTab; label: string }[] = [
+    { key: 'media', label: 'Media' },
+    ...(files ? [{ key: 'files' as const, label: `Files · ${files}` }] : []),
+    ...(links ? [{ key: 'links' as const, label: `Links · ${links}` }] : []),
+  ];
 
   const size = (width - GAP * (COLUMNS - 1)) / COLUMNS;
   return (
-    <SettingsSection title="Recent Photos">
+    <View>
+      <View style={[styles.tabs, { backgroundColor: colors.background }]}>
+        {tabs.map((tab, i) => (
+          <Pressable
+            key={tab.key}
+            onPress={() => navigation.navigate('SharedMedia', { conversationId, tab: tab.key })}
+            style={[styles.tab, i === 0 ? { backgroundColor: colors.tabPill } : null]}
+            accessibilityRole="button"
+            accessibilityLabel={`Open shared ${tab.key}`}
+          >
+            <Text style={[styles.tabText, { color: i === 0 ? colors.tabSelected : colors.textSecondary }]}>{tab.label}</Text>
+          </Pressable>
+        ))}
+      </View>
       <View style={styles.grid}>
         {photos.map((photo, i) => (
           <Pressable
@@ -42,10 +67,13 @@ export default function MediaPreview({ conversationId }: { conversationId: ID })
           </Pressable>
         ))}
       </View>
-    </SettingsSection>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, marginTop: 8, marginBottom: -4 },
+  tabs: { flexDirection: 'row', alignSelf: 'center', height: 38, borderRadius: 19, padding: 3, marginBottom: 12, gap: 2 },
+  tab: { borderRadius: 16, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  tabText: { fontSize: 14.5, fontWeight: '600' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, borderRadius: 16, overflow: 'hidden' },
 });

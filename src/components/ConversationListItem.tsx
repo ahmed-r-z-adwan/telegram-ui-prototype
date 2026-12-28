@@ -58,22 +58,28 @@ export default function ConversationListItem({ conversation, title, avatar, last
           </Animated.View>
         ) : null}
       </View>
-      <View style={[styles.body, { borderBottomColor: colors.separator }]}>
+      <View style={styles.body}>
         <View style={styles.topLine}>
           <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
             {title}
           </Text>
-          {muted ? <Ionicons name="volume-mute" size={15} color={colors.textSecondary} style={styles.mutedIcon} /> : null}
+          {muted ? <Ionicons name="volume-mute" size={15} color={colors.badgeMuted} style={styles.mutedIcon} /> : null}
           <View style={styles.flex} />
           {last?.isOutgoing && last.status ? (
             <Ionicons
               name={last.status === 'read' ? 'checkmark-done' : 'checkmark'}
               size={17}
-              color={colors.checks}
+              color={colors.listChecks}
               style={styles.tick}
             />
           ) : null}
-          {last ? <Text style={[styles.time, { color: colors.textSecondary }]}>{formatListDate(last.date)}</Text> : null}
+          {last ? (
+            // Pinned chats carry their pin next to the time, in a small chip.
+            <View style={pinned ? [styles.chip, { backgroundColor: colors.ripple }] : null}>
+              <Text style={[styles.time, { color: colors.textSecondary }]}>{formatListDate(last.date)}</Text>
+              {pinned ? <Icon name="mci:pin" size={13} color={colors.textSecondary} style={styles.pin} /> : null}
+            </View>
+          ) : null}
         </View>
         <View style={styles.bottomLine}>
           {typing ? (
@@ -96,8 +102,6 @@ export default function ConversationListItem({ conversation, title, avatar, last
             <View style={[styles.badge, { backgroundColor: muted ? colors.badgeMuted : colors.badge }]}>
               <Text style={styles.badgeText}>{unreadCount}</Text>
             </View>
-          ) : pinned ? (
-            <Icon name="mci:pin" size={19} color={colors.badgeMuted} style={styles.pin} />
           ) : null}
         </View>
       </View>
@@ -106,20 +110,21 @@ export default function ConversationListItem({ conversation, title, avatar, last
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', height: 72, paddingLeft: 10 },
-  avatar: { marginRight: 14 },
-  body: { flex: 1, height: 72, justifyContent: 'center', paddingRight: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  topLine: { flexDirection: 'row', alignItems: 'center' },
-  name: { fontSize: 16, fontWeight: '500', flexShrink: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', height: 72, paddingLeft: 11 },
+  avatar: { marginRight: 11 },
+  body: { flex: 1, paddingRight: 14 },
+  topLine: { flexDirection: 'row', alignItems: 'center', height: 22 },
+  name: { fontSize: 16.5, fontWeight: '600', flexShrink: 1 },
   mutedIcon: { marginLeft: 4 },
   flex: { flex: 1 },
   tick: { marginRight: 3 },
   time: { fontSize: 13 },
-  bottomLine: { flexDirection: 'row', alignItems: 'center', marginTop: 5 },
-  preview: { flex: 1, fontSize: 15 },
-  typing: { fontSize: 15 },
+  chip: { flexDirection: 'row', alignItems: 'center', height: 20, borderRadius: 10, paddingLeft: 8, paddingRight: 5, marginRight: -4 },
+  pin: { marginLeft: 3, transform: [{ rotate: '45deg' }] },
+  bottomLine: { flexDirection: 'row', alignItems: 'center', height: 23, marginTop: 3 },
+  preview: { flex: 1, fontSize: 15.5 },
+  typing: { fontSize: 15.5 },
   check: { position: 'absolute', right: -3, bottom: -3, width: 23, height: 23, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
-  badgeText: { color: '#FFFFFF', fontSize: 13, fontWeight: '500' },
-  pin: { marginLeft: 8, transform: [{ rotate: '45deg' }] },
+  badge: { minWidth: 23, height: 23, borderRadius: 12, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  badgeText: { color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
 });

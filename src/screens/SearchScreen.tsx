@@ -1,10 +1,12 @@
 // Screen 05 — Global Search (chats + messages, filtered while typing)
 import React, { useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Avatar from '../components/Avatar';
 import EmptyState from '../components/EmptyState';
 import HighlightedText from '../components/HighlightedText';
+import { GlassScreen, useHeaderSpace } from '../components/Glass';
 import ScreenHeader from '../components/ScreenHeader';
 import SearchInput from '../components/SearchInput';
 import { useAppData } from '../context/AppDataContext';
@@ -22,6 +24,7 @@ export default function SearchScreen(_props: ScreenProps<'Search'>) {
   const { colors } = useAppearance();
   const { openConversation } = useConversationNavigation();
   const [query, setQuery] = useState('');
+  const space = { paddingTop: useHeaderSpace(), paddingBottom: useSafeAreaInsets().bottom + 12 };
 
   const sections = useMemo(() => {
     const results = search(data, query);
@@ -47,7 +50,7 @@ export default function SearchScreen(_props: ScreenProps<'Search'>) {
         accessibilityLabel={item.kind === 'chat' ? `Open ${title}` : `Message in ${title}: ${item.message.text}`}
       >
         <Avatar image={conversationAvatar(data, item.conv)} id={item.conv.id} name={title} size={item.kind === 'chat' ? 46 : 50} />
-        <View style={[styles.texts, { borderBottomColor: colors.separator }]}>
+        <View style={styles.texts}>
           <View style={styles.line}>
             <HighlightedText
               text={title}
@@ -79,21 +82,25 @@ export default function SearchScreen(_props: ScreenProps<'Search'>) {
   };
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <ScreenHeader
-        title="Search"
-        center={<SearchInput value={query} onChangeText={setQuery} variant="header" autoFocus placeholder="Search" />}
-      />
+    <GlassScreen
+      background={colors.background}
+      header={
+        <ScreenHeader
+          title="Search"
+          center={<SearchInput value={query} onChangeText={setQuery} variant="header" autoFocus placeholder="Search Chats" />}
+        />
+      }
+    >
       <SectionList
         sections={sections}
         keyExtractor={(item) => (item.kind === 'chat' ? `c-${item.conv.id}` : `m-${item.message.id}`)}
         renderItem={renderRow}
         renderSectionHeader={({ section }) => (
-          <Text style={[styles.section, { color: colors.primary, backgroundColor: colors.sectionBackground }]}>{section.title}</Text>
+          <Text style={[styles.section, { color: colors.primary }]}>{section.title}</Text>
         )}
         keyboardShouldPersistTaps="handled"
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={sections.length === 0 ? styles.flexGrow : undefined}
+        contentContainerStyle={[space, sections.length === 0 ? styles.flexGrow : null]}
         ListEmptyComponent={
           query.trim() ? (
             <EmptyState icon="search" title="No results" message={`No chats or messages match “${query.trim()}”. Try another name or word, e.g. “coffee”.`} />
@@ -102,18 +109,17 @@ export default function SearchScreen(_props: ScreenProps<'Search'>) {
           )
         }
       />
-    </View>
+    </GlassScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   flexGrow: { flexGrow: 1 },
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 12, minHeight: 64 },
-  texts: { flex: 1, marginLeft: 12, paddingVertical: 10, paddingRight: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  texts: { flex: 1, marginLeft: 12, paddingVertical: 10, paddingRight: 14 },
   line: { flexDirection: 'row', alignItems: 'center' },
-  title: { flex: 1, fontSize: 16, fontWeight: '500' },
+  title: { flex: 1, fontSize: 16.5, fontWeight: '600' },
   date: { fontSize: 13, marginLeft: 8 },
   sub: { fontSize: 15, marginTop: 3 },
-  section: { fontSize: 15, fontWeight: '500', paddingHorizontal: 16, paddingVertical: 8 },
+  section: { fontSize: 15, fontWeight: '600', paddingHorizontal: 16, paddingVertical: 8 },
 });

@@ -1,18 +1,23 @@
 // Screen 16 — Channel Feed
-import React, { useEffect, useMemo } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ChannelPost from '../components/ChannelPost';
-import ChatWallpaper from '../components/ChatWallpaper';
+import ChatFrame from '../components/ChatFrame';
 import DateSeparator from '../components/DateSeparator';
 import EmptyState from '../components/EmptyState';
+import ForwardSheet from '../components/ForwardSheet';
+import { Glass, GlassScreen } from '../components/Glass';
 import MessageComposer from '../components/MessageComposer';
-import ScreenHeader from '../components/ScreenHeader';
+import ScalePressable from '../components/ScalePressable';
+import ScreenHeader, { GlassButton } from '../components/ScreenHeader';
 import { makeId, timestamp, useAppData } from '../context/AppDataContext';
 import { useAppearance } from '../context/AppearanceContext';
+import { useChatSimulator } from '../context/ChatSimulatorContext';
 import { getImage } from '../data/images';
 import { useChatMenu } from '../hooks/useChatMenu';
+import { useConversationNavigation } from '../hooks/useConversationNavigation';
 import type { ChannelPost as Post } from '../models/types';
 import type { ScreenProps } from '../navigation/types';
 import { formatDayLabel, isSameDay, plural } from '../utils/format';
@@ -28,6 +33,9 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
   const insets = useSafeAreaInsets();
   const channel = findConversation(data, conversationId);
   const menu = useChatMenu(channel);
+  const { send } = useChatSimulator();
+  const { openConversation } = useConversationNavigation();
+  const [sharing, setSharing] = useState<Post | null>(null);
 
   useEffect(() => {
     dispatch({ type: 'MARK_CONVERSATION_READ', conversationId });
@@ -47,10 +55,9 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
 
   if (!channel || channel.kind !== 'channel') {
     return (
-      <View style={[styles.flex, { backgroundColor: colors.background }]}>
-        <ScreenHeader title="Channel" />
+      <GlassScreen background={colors.background} header={<ScreenHeader title="Channel" />}>
         <EmptyState icon="alert-circle-outline" title="Channel not found" />
-      </View>
+      </GlassScreen>
     );
   }
 
@@ -66,22 +73,70 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
       photo: { mediaId: makeId('md'), image },
     });
 
+  // The round arrow beside a post forwards it to another chat.
+  const share = (post: Post, targetId: string) => {
+    const options = { forwardedFrom: channel.title };
+    const media = post.mediaId ? data.media.find((m) => m.id === post.mediaId) : undefined;
+    if (media) send(targetId, { kind: 'photo', image: media.image, caption: post.text }, options);
+    else send(targetId, { kind: 'text', text: post.text }, options);
+    openConversation(targetId);
+  };
+
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <ScreenHeader
-        title={channel.title}
-        subtitle={plural(channel.subscriberCount, 'subscriber', 'subscribers')}
-        menu={menu}
-        avatar={{ image: channel.avatar, id: channel.id }}
-        onTitlePress={() => navigation.navigate('ChannelInfo', { conversationId: channel.id })}
-      />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ChatWallpaper>
+    <>
+      <ChatFrame
+        header={
+          <ScreenHeader
+            title={channel.title}
+            subtitle={plural(channel.subscriberCount, 'subscriber', 'subscribers')}
+            menu={menu}
+            avatar={{ image: channel.avatar, id: channel.id }}
+            onTitlePress={() => navigation.navigate('ChannelInfo', { conversationId: channel.id })}
+          />
+        }
+        dock={
+          channel.isOwner ? (
+            <MessageComposer
+              key={channel.id}
+              onSend={publish}
+              onSendPhotos={(images) => images.forEach(publishPhoto)}
+              initialText={data.drafts[channel.id]}
+              onSaveDraft={(text) => dispatch({ type: 'SET_DRAFT', conversationId: channel.id, text })}
+              placeholder="Broadcast"
+            />
+          ) : (
+            // Subscribers cannot post; Telegram shows a Mute / Unmute pill instead.
+            <View style={[styles.dock, { paddingBottom: insets.bottom + 7 }]}>
+              <GlassButton icon="search" label="Search" size={44} tone="chat" color={colors.composerIcon} onPress={() => navigation.navigate('Search')} />
+              <ScalePressable
+                onPress={() => dispatch({ type: 'TOGGLE_MUTE', conversationId: channel.id })}
+                depth={0.03}
+                style={styles.flex}
+                accessibilityLabel={channel.muted ? 'Unmute' : 'Mute'}
+              >
+                <Glass radius={22} tone="chat" style={styles.mute}>
+                  <Text style={[styles.muteText, { color: colors.headerText }]}>{channel.muted ? 'Unmute' : 'Mute'}</Text>
+                </Glass>
+              </ScalePressable>
+              <GlassButton
+                icon="images-outline"
+                label="Shared media"
+                size={44}
+                tone="chat"
+                color={colors.composerIcon}
+                onPress={() => navigation.navigate('SharedMedia', { conversationId: channel.id })}
+              />
+            </View>
+          )
+        }
+      >
+        {(space) => (
           <FlatList
             data={items}
             inverted
             keyExtractor={(i) => i.key}
-            contentContainerStyle={styles.list}
+            contentContainerStyle={{ paddingTop: space.bottom + 4, paddingBottom: space.top + 8 }}
+            showsVerticalScrollIndicator={false}
             renderItem={({ item }) => {
               if (item.type === 'date') return <DateSeparator label={item.label} />;
               const media = item.post.mediaId ? data.media.find((m) => m.id === item.post.mediaId) : undefined;
@@ -99,39 +154,21 @@ export default function ChannelFeedScreen({ navigation, route }: ScreenProps<'Ch
                       : undefined
                   }
                   onReact={(emoji) => dispatch({ type: 'TOGGLE_REACTION', postId: item.post.id, emoji })}
+                  onShare={() => setSharing(item.post)}
                 />
               );
             }}
           />
-        </ChatWallpaper>
-        {channel.isOwner ? (
-          <MessageComposer
-            key={channel.id}
-            onSend={publish}
-            onSendPhotos={(images) => images.forEach(publishPhoto)}
-            initialText={data.drafts[channel.id]}
-            onSaveDraft={(text) => dispatch({ type: 'SET_DRAFT', conversationId: channel.id, text })}
-            placeholder="Broadcast"
-          />
-        ) : (
-          // Subscribers cannot post; Telegram shows a Mute / Unmute bar instead.
-          <Pressable
-            onPress={() => dispatch({ type: 'TOGGLE_MUTE', conversationId: channel.id })}
-            style={[styles.muteBar, { backgroundColor: colors.inputBackground, paddingBottom: insets.bottom }]}
-            android_ripple={{ color: colors.ripple }}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.muteText, { color: colors.primary }]}>{channel.muted ? 'UNMUTE' : 'MUTE'}</Text>
-          </Pressable>
         )}
-      </KeyboardAvoidingView>
-    </View>
+      </ChatFrame>
+      <ForwardSheet visible={sharing !== null} onClose={() => setSharing(null)} onSelect={(targetId) => sharing && share(sharing, targetId)} />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  list: { paddingVertical: 8 },
-  muteBar: { minHeight: 50, alignItems: 'center', justifyContent: 'center' },
-  muteText: { fontSize: 15, fontWeight: '500', letterSpacing: 0.5, paddingVertical: 15 },
+  dock: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, paddingTop: 4, gap: 9 },
+  mute: { height: 44, alignItems: 'center', justifyContent: 'center' },
+  muteText: { fontSize: 16, fontWeight: '600' },
 });

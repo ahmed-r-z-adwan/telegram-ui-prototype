@@ -1,9 +1,10 @@
 // Screen 12 — Group Chat
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import ChatView from '../components/ChatView';
 import EmptyState from '../components/EmptyState';
+import { GlassScreen } from '../components/Glass';
 import ScreenHeader from '../components/ScreenHeader';
 import TypingLabel from '../components/TypingLabel';
 import { useAppData } from '../context/AppDataContext';
@@ -26,10 +27,9 @@ export default function GroupChatScreen({ navigation, route }: ScreenProps<'Grou
 
   if (!group || group.kind !== 'group') {
     return (
-      <View style={[styles.flex, { backgroundColor: colors.background }]}>
-        <ScreenHeader title="Group" />
+      <GlassScreen background={colors.background} header={<ScreenHeader title="Group" />}>
         <EmptyState icon="alert-circle-outline" title="Group not found" />
-      </View>
+      </GlassScreen>
     );
   }
 
@@ -38,18 +38,22 @@ export default function GroupChatScreen({ navigation, route }: ScreenProps<'Grou
   const online = data.contacts.filter((c) => group.memberIds.includes(c.id) && c.isOnline).length;
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.background }]}>
-      <ScreenHeader
-        title={group.title}
-        subtitle={`${plural(memberCount, 'member', 'members')}${online ? `, ${online} online` : ''}`}
-        subtitleNode={typist ? <TypingLabel name={typist.firstName} color={colors.headerText} style={styles.typing} /> : undefined}
-        menu={menu}
-        avatar={{ image: group.avatar, id: group.id }}
-        onTitlePress={() => navigation.navigate('GroupInfo', { conversationId: group.id })}
-      />
-      <ChatView key={group.id} conversationId={group.id} isGroup />
-    </View>
+    <ChatView
+      key={group.id}
+      conversationId={group.id}
+      isGroup
+      header={
+        <ScreenHeader
+          title={group.title}
+          subtitle={`${plural(memberCount, 'member', 'members')}${online ? `, ${online} online` : ''}`}
+          subtitleNode={typist ? <TypingLabel name={typist.firstName} color={colors.primary} style={styles.typing} /> : undefined}
+          menu={menu}
+          avatar={{ image: group.avatar, id: group.id }}
+          onTitlePress={() => navigation.navigate('GroupInfo', { conversationId: group.id })}
+        />
+      }
+    />
   );
 }
 
-const styles = StyleSheet.create({ flex: { flex: 1 }, typing: { fontSize: 14 } });
+const styles = StyleSheet.create({ typing: { fontSize: 13.5 } });

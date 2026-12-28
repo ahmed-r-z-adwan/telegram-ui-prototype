@@ -3,12 +3,12 @@
  * the app, the theme changes underneath, and the picture shrinks as a circle
  * into the point that was touched.
  */
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaFrame } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
-import { scheduleOnRN } from 'react-native-worklets';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import type { ThemeMode } from '../models/types';
 import { useAppearance } from './AppearanceContext';
@@ -60,20 +60,39 @@ export function ThemeRevealProvider({ children }: { children: React.ReactNode })
     [settings.theme, setTheme, scale],
   );
 
-  // Runs once the picture covers the app, so the switch itself is never seen.
+  // Once the picture covers the app the theme changes, unseen.
   const start = () => {
-    if (!shot) return;
-    setTheme(shot.theme);
-    scale.set(
-      withDelay(
-        60,
-        withTiming(0.001, { duration: 420, easing: Easing.inOut(Easing.quad) }, () => {
-          'worklet';
-          scheduleOnRN(finish);
-        }),
-      ),
-    );
+    if (shot) setTheme(shot.theme);
   };
+
+  // Every view gets new colours at once, which takes the UI thread a moment.
+  // The circle starts after that work: when two frames in a row were on time.
+  const switched = shot !== null && settings.theme === shot.theme;
+  useEffect(() => {
+    if (!switched) return;
+    scheduleOnUI(() => {
+      'worklet';
+      let last = 0;
+      let calm = 0;
+      let frames = 0;
+      const wait = (now: number) => {
+        calm = last > 0 && now - last < 34 ? calm + 1 : 0;
+        last = now;
+        frames += 1;
+        if (calm < 2 && frames < 40) {
+          requestAnimationFrame(wait);
+          return;
+        }
+        scale.set(
+          withTiming(0.001, { duration: 420, easing: Easing.inOut(Easing.quad) }, () => {
+            'worklet';
+            scheduleOnRN(finish);
+          }),
+        );
+      };
+      requestAnimationFrame(wait);
+    });
+  }, [switched, scale, finish]);
 
   // Circle around the touch point that is large enough to reach every corner.
   const from = shot?.from ?? { x: 0, y: 0 };

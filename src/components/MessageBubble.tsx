@@ -28,6 +28,7 @@ import { useAppearance } from '../context/AppearanceContext';
 import type { MessageStatus, Reaction, VoiceNote } from '../models/types';
 import { emojiOnlyCount } from '../utils/emoji';
 import { formatTime } from '../utils/format';
+import { BubbleFill, GradientTail } from './BubbleFill';
 import BubbleTail from './BubbleTail';
 import ReactionChips from './ReactionChips';
 import VoiceNoteView from './VoiceNoteView';
@@ -96,8 +97,9 @@ export default function MessageBubble({
   const textColor = isOutgoing ? colors.outBubbleText : colors.inBubbleText;
   const timeColor = isOutgoing ? colors.outTime : colors.inTime;
   const accent = isOutgoing ? colors.outAccent : colors.primary;
-  // Text and icons drawn on top of the accent (the night accent is light).
-  const onAccent = isOutgoing && colors.mode === 'dark' ? colors.outBubble : '#FFFFFF';
+  const gradient = isOutgoing ? colors.outGradient : undefined;
+  // Text and icons drawn on top of the accent (light in the night theme and on gradients).
+  const onAccent = isOutgoing && (gradient || colors.mode === 'dark') ? colors.outBubble : '#FFFFFF';
 
   const photoOnly = !!image && !text;
   const bigEmoji = image || reply || forwardedFrom ? 0 : emojiOnlyCount(text);
@@ -147,7 +149,11 @@ export default function MessageBubble({
   return (
     <View style={[styles.row, isOutgoing ? styles.rowOut : styles.rowIn]}>
       <View style={styles.wrap}>
-        {showTail && !photoOnly ? <BubbleTail color={bubbleColor} side={isOutgoing ? 'right' : 'left'} /> : null}
+        {!showTail || photoOnly ? null : gradient ? (
+          <GradientTail gradient={gradient} />
+        ) : (
+          <BubbleTail color={bubbleColor} side={isOutgoing ? 'right' : 'left'} />
+        )}
         <Pressable
           onPress={onPress}
           onLongPress={onLongPress}
@@ -155,6 +161,7 @@ export default function MessageBubble({
           disabled={!onPress && !onLongPress}
           style={[styles.bubble, nearCorner, { backgroundColor: bubbleColor }, image ? [styles.bubbleWithImage, { width: photoWidth }] : null]}
         >
+          {gradient ? <BubbleFill gradient={gradient} corners={{ borderRadius: 17, ...nearCorner }} /> : null}
           {/* Sender name: only for incoming group messages */}
           {senderName && !isOutgoing ? (
             <Text style={[styles.sender, { color: senderColor ?? colors.primary }, image ? styles.padded : null]} numberOfLines={1}>

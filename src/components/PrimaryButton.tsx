@@ -18,7 +18,7 @@ export default function PrimaryButton({ title, onPress, disabled, style }: Props
       onPress={onPress}
       disabled={disabled}
       android_ripple={{ color: 'rgba(255,255,255,0.25)' }}
-      style={[styles.button, { backgroundColor: colors.primary, opacity: disabled ? 0.5 : 1 }, style]}
+      style={[styles.button, { backgroundColor: colors.button, opacity: disabled ? 0.5 : 1 }, style]}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
     >
@@ -28,6 +28,6 @@ export default function PrimaryButton({ title, onPress, disabled, style }: Props
 }
 
 const styles = StyleSheet.create({
-  button: { height: 50, borderRadius: 10, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingHorizontal: 24 },
-  text: { color: '#FFFFFF', fontSize: 16, fontWeight: '500', letterSpacing: 0.3 },
+  button: { height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', paddingHorizontal: 24 },
+  text: { color: '#FFFFFF', fontSize: 16.5, fontWeight: '600' },
 });

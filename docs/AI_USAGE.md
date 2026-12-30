@@ -9,11 +9,13 @@ The instructor allows and requires AI-assisted development. This file records **
 | Tool | Claude Code (Claude desktop app, Code tab) |
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Date | 2026-12-05 |
-| Who wrote the code | The AI generated every source file, asset script, test and document in this repository during that session. See section 5 for the student's own changes. |
+| Who wrote the code | The AI generated the source files, asset scripts, tests and first documentation. Section 6 lists what I did. |
 
 ## 2. Master prompt
 
 The full master prompt, copied verbatim, is in [`ai-evidence/master-prompt.md`](ai-evidence/master-prompt.md).
+
+The second prompt of that day asked for an independent check of all 20 screens. It is copied verbatim in [`ai-evidence/qa-prompt.md`](ai-evidence/qa-prompt.md), and the result is in [`FINAL_AUDIT.md`](FINAL_AUDIT.md).
 
 ## 3. Component-generation prompt and its genuine output: `MessageBubble`
 
@@ -131,23 +133,17 @@ Emulator screenshots of every screen are in [`screenshots/`](screenshots/).
 
 The measurements are in [`FINAL_AUDIT.md`](FINAL_AUDIT.md).
 
-## 6. Changes made by the student
+## 6. What I did
 
-On 2026-12-27 the student supplied the picture sheets in `scripts/photo-sheets/`, and on 2026-12-28 chose the new reference version. Every code change listed above was made by the AI. If you change anything before you submit, add a row here, and mention it in the video:
+The AI wrote the code. I decided what to build, tested the app, and asked for the changes.
 
-| Date | File | What you changed and why |
+| Date | What I did | Where it shows |
 |---|---|---|
-| 2026-12-27 | `scripts/photo-sheets/portraits.png`, `photos.png`, `doodles.png` | Supplied the pictures used for avatars, shared photos and the wallpaper. Made with: **(student: write the tool here)** |
-| | | |
+| 2026-12-05 | Sent the prompts for building the app and for checking it | `docs/ai-evidence/` |
+| 2026-12-27 | Supplied the pictures for the avatars, the shared photos and the wallpaper. I generated them with ChatGPT. | `scripts/photo-sheets/` |
+| 2026-12-28 | Compared the app with Telegram on my phone, saw that the design was old, and chose the current version (13.4.6) | Section 5, fourth session |
+| 2026-12-28 | Tested the app on my phone (Galaxy A53), recorded the screen, and reported the problems | Section 5, fifth session |
+| 2026-12-28 | Set the rule "the newest action wins": after quick taps, only the last one counts | `src/navigation/newestTapRouter.ts` |
+| 2026-12-30 | Recorded the explanation in the video in my own voice and my own words | Demonstration video |
 
-## 7. If you need a separate prompt and output pair
-
-Some instructors want a short, stand-alone prompt plus its answer. To capture a real one:
-
-1. Open a new chat in Claude (or Claude Code) and send a short prompt, for example:
-   *"Write a React Native TypeScript component `DateSeparator` that shows a centred, rounded, semi-transparent pill with a date label, like Telegram for Android. Explain each prop."*
-2. Take a screenshot that shows both the prompt and the answer, with the date visible. Save it as `docs/ai-evidence/separate-prompt.png`.
-3. Copy the answer text into `docs/ai-evidence/separate-output.md`, unchanged.
-4. Compare it with `src/components/DateSeparator.tsx` and write down what is the same and what differs.
-
-Do not edit the AI's answer, and do not recreate it later from memory.
+For the video, the AI recorded the app on the emulator, made the code pages, drafted the first text, and joined my recordings with the pictures.

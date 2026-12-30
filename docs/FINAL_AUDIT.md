@@ -107,12 +107,12 @@ No Telegram screenshots were available or downloaded. The visual comparison is t
 | Visual consistency with that version | PASS for source values; picture comparison UNVERIFIED | No Telegram screenshots were available |
 | AI used during development | PASS | The AI built the project; see `docs/AI_USAGE.md` |
 | At least one real prompt and its output saved | PASS | Master prompt (`docs/ai-evidence/master-prompt.md`) and the first `MessageBubble` output (`docs/ai-evidence/MessageBubble.original.tsx.txt`) with the later diff |
-| Show in the video where the output is used and what changed | Student to do | `docs/DEMO_GUIDE.md` part 5 |
+| Show in the video where the output is used and what changed | PASS | Video, 6:57 to 8:26 |
 | README with setup instructions and the demo code | PASS | `README.md` |
-| Source code and sample assets in the repository | PASS (local) | Local git repository; not published |
-| GitHub repository link | **FAIL** (not created) | The AI was told not to publish. The student must create it and check the link opens |
-| Narrated video in the student's own voice, all 20 screens, five parts | **FAIL** (not recorded) | Only the student can record it. Follow `docs/DEMO_GUIDE.md` |
-| YouTube link (Unlisted allowed) | **FAIL** (not uploaded) | After recording |
+| Source code and sample assets in the repository | PASS | Published on GitHub on 2026-12-28 |
+| GitHub repository link | PASS | https://github.com/ahmed-r-z-adwan/telegram-ui-prototype, public |
+| Narrated video in the student's own voice, all 20 screens, five parts | PASS | Finished on 2026-12-30, 9:02 minutes |
+| YouTube link (Unlisted allowed) | PASS | https://youtu.be/i2TLq-gS--U, Unlisted |
 
 ## 5. Visual corrections made against Telegram 12.2.0
 
@@ -146,12 +146,8 @@ Earlier audit fixes kept: removed dead code in `ConversationListItem.tsx` and `M
 | Physical Android phone | — | Done on 2026-12-28 on a Galaxy A53, see the update at the top | — |
 | iOS | — | Not tested; the chosen reference is Android | Not required by the assignment |
 | Small screens and large system font | — | Only the Pixel 8 Pro size was used | Use a 360 dp-wide AVD or the largest Android font size; check Chat List, Private Chat, Settings for clipped text |
-| Instructor can open the links | — | The links do not exist yet | Open both links in a private browser window before submitting |
+| Instructor can open the links | — | Done on 2026-12-30: both links open without signing in | — |
 
-## 7. Remaining submission blockers
+## 7. Submission status (2026-12-30)
 
-1. Record and narrate the video in your own voice, all 20 screens, five parts (`docs/DEMO_GUIDE.md`). Start with Settings → Reset Demo Data.
-2. Upload the video to YouTube (Unlisted is allowed).
-3. Create the GitHub repository and push the project. The AI did not publish anything.
-4. Check that both links open from another account, then submit them.
-5. If you change anything yourself, record it in `docs/AI_USAGE.md` section 5 and mention it in the video.
+No blockers remain. The repository is public, the narrated video is on YouTube, and both links open without signing in.

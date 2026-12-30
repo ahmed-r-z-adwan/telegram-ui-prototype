@@ -72,4 +72,4 @@ The instructor's assignment is in [ASSIGNMENT.md](ASSIGNMENT.md) and is the auth
 | Offline, no backend, fictional data, demo code 12345 | Done (S) |
 | Local assets, bundled with the app (built by `scripts/import_photos.py` and `scripts/generate_assets.py`) | Done (S) |
 | README, DEMO_GUIDE, AI_USAGE, .gitignore, lock file committed, staged git commits | Done |
-| Video recorded and narrated by the student | **Student to do** |
+| Video narrated by the student | Done: https://youtu.be/i2TLq-gS--U |

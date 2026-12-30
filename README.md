@@ -4,6 +4,10 @@ A university course project that recreates **20 screens of Telegram for Android*
 
 > **Academic prototype.** This is not a messaging app and not affiliated with Telegram. There is no server, no real sign-in, no SMS and no network traffic. Every person, message, photo, file and link is fictional. "Telegram" is a trademark of its owners and is used here only to name the interface being studied.
 
+**Video walkthrough:** https://youtu.be/i2TLq-gS--U
+
+**AI prompts and how AI was used:** [docs/PROMPTS.md](docs/PROMPTS.md) and [docs/AI_USAGE.md](docs/AI_USAGE.md)
+
 ## Visual reference
 
 **Telegram for Android 13.4.6**, default day theme and "Dark Blue" night theme: floating glass bars, a bottom tab bar, rounded cards and gradient bubbles. Colours and sizes were read from that version's official open-source code and compared with the app on a phone. Sources, the reason for this version and all values are in [docs/VISUAL_REFERENCE.md](docs/VISUAL_REFERENCE.md).
@@ -149,7 +153,7 @@ assets/                 avatars/, media/, icons/, wallpapers, app icons
 scripts/import_photos.py     cuts the picture sheets into avatars, photos and wallpapers
 scripts/generate_assets.py   draws group/channel avatars, logo and app icons
 tests/logic.test.mjs    unit tests
-docs/                   AI_USAGE.md, DEMO_GUIDE.md, FINAL_AUDIT.md, VISUAL_REFERENCE.md,
+docs/                   AI_USAGE.md, PROMPTS.md, DEMO_GUIDE.md, FINAL_AUDIT.md, VISUAL_REFERENCE.md,
                         ai-evidence/, screenshots/
 ASSIGNMENT.md           the instructor's original assignment
 ```
